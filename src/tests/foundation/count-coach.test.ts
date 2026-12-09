@@ -178,7 +178,7 @@ describe('save migration', () => {
       });
       expect(settingsSchema.parse(migrated.settings).countCoachLevel).toBe(to);
     }
-    expect(SAVE_SCHEMA_VERSION).toBe(22);
+    expect(SAVE_SCHEMA_VERSION).toBe(23);
   });
 });
 

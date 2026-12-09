@@ -420,6 +420,31 @@ function migrateV21toV22(data: unknown): unknown {
   };
 }
 
+/**
+ * v23: casinos 2–6 are rebuilt around new levels, so their old stars, paces
+ * and bests no longer describe anything. They start over; Luna Luxe is kept
+ * as it was, and so is every casino the player had already opened.
+ */
+function migrateV22toV23(data: unknown): unknown {
+  const save = (data ?? {}) as Record<string, unknown>;
+  const dojo = (save.dojo ?? {}) as Record<string, unknown>;
+  const keepMapOne = (value: unknown): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries((value ?? {}) as Record<string, unknown>).filter(([key]) =>
+        key.startsWith('1:'),
+      ),
+    );
+  return {
+    ...save,
+    dojo: {
+      ...dojo,
+      flashLevels: keepMapOne(dojo.flashLevels),
+      flashPace: keepMapOne(dojo.flashPace),
+      flashBests: keepMapOne(dojo.flashBests),
+    },
+  };
+}
+
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -442,6 +467,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   19: migrateV19toV20,
   20: migrateV20toV21,
   21: migrateV21toV22,
+  22: migrateV22toV23,
 };
 
 export class MigrationError extends Error {

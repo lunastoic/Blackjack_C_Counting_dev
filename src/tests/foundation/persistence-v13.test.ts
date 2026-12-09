@@ -22,7 +22,8 @@ describe('v12 → v13 migration', () => {
     const original = v12Save({ '1:1': 1, '1:2': 2, '1:3': 3, '2:1': 1 });
     const parsed = saveDataSchema.parse(runMigrations(original, 12));
 
-    expect(parsed.dojo.flashLevels).toEqual({ '1:1': 2, '1:2': 2, '1:3': 3, '2:1': 2 });
+    // Io Inferno's star is lifted here, then wiped by the v23 step.
+    expect(parsed.dojo.flashLevels).toEqual({ '1:1': 2, '1:2': 2, '1:3': 3 });
     expect(parsed.dojo.flashCountTipSeen).toBe(false);
     expect(parsed.economy).toEqual(original.economy);
     expect(parsed.progression).toEqual(original.progression);

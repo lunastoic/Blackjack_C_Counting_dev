@@ -80,8 +80,8 @@ describe('beat the shoe — rules', () => {
 
 describe('beat the shoe — store', () => {
   it('every boss played perfectly earns three stars and records the run', () => {
-    // Every played shoe: the table nights, Io's Play and Count, and the two played bosses.
-    for (const [mapId, level] of [[1, 5], [2, 4], [2, 5], [2, 6], [3, 5], [4, 5], [5, 5], [6, 5], [6, 6]]) {
+    // Every played shoe: the table nights, and the two played bosses.
+    for (const [mapId, level] of [[1, 5], [2, 5], [2, 6], [3, 5], [4, 5], [5, 5], [6, 5], [6, 6]]) {
       playBossPerfectly(mapId, level);
       expect(boss().backedOff).toBe(false);
       expect(boss().score?.accuracy).toBe(1);
@@ -290,32 +290,4 @@ describe('beat the shoe — weak spots', () => {
     expect(boss().stars).toBeLessThan(2);
   });
 
-  it('Play and Count asks the count every three to five hands', () => {
-    boss().load(2, 4);
-    boss().begin();
-    const askedAt: number[] = [];
-    let guard = 0;
-    while (boss().status !== 'done' && guard++ < 1000) {
-      const state = boss();
-      if (state.status === 'question') {
-        askedAt.push(state.hands);
-        state.answer(state.question!.correct);
-      } else if (state.status === 'bet') {
-        state.placeBet(1);
-      } else if (state.status === 'insurance') {
-        state.decideInsurance(false);
-      } else if (state.status === 'play') {
-        state.act('stand');
-      } else {
-        state.nextHand();
-      }
-    }
-    expect(askedAt.length).toBeGreaterThanOrEqual(3);
-    expect(askedAt[0]).toBeGreaterThanOrEqual(3);
-    expect(askedAt[0]).toBeLessThanOrEqual(5);
-    for (let i = 1; i < askedAt.length; i++) {
-      expect(askedAt[i] - askedAt[i - 1]).toBeGreaterThanOrEqual(3);
-      expect(askedAt[i] - askedAt[i - 1]).toBeLessThanOrEqual(5);
-    }
-  });
 });

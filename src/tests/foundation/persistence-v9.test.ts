@@ -17,7 +17,7 @@ function v8Save(): Record<string, unknown> {
 
 describe('v8 → v9 migration', () => {
   it('is registered and the current version is 22', () => {
-    expect(SAVE_SCHEMA_VERSION).toBe(22);
+    expect(SAVE_SCHEMA_VERSION).toBe(23);
     expect(MIGRATIONS[8]).toBeDefined();
     expect(MIGRATIONS[9]).toBeDefined();
     expect(MIGRATIONS[10]).toBeDefined();
@@ -95,8 +95,8 @@ describe('v10 → v11 migration', () => {
       cleared[`1:${level}`] = 3;
     }
     const parsed = saveDataSchema.parse(runMigrations(v10Save({ ...cleared, '2:1': 1 }), 10));
-    // The v13 step lifts the old one-star clear to the two stars that clear a level now.
-    expect(parsed.dojo.flashLevels).toEqual({ ...cleared, '2:1': 2 });
+    // The v23 step starts casinos 2–6 over on their rebuilt levels.
+    expect(parsed.dojo.flashLevels).toEqual(cleared);
   });
 
   it('drops entries not reachable from level 1 and clamps stars', () => {

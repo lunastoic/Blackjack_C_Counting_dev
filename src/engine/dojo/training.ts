@@ -28,6 +28,7 @@ import {
   totalCards,
 } from '../shoe/shoe';
 import { GridSpec } from './cancelGrid';
+import type { GameLevel } from './games';
 import { CLEAR_STARS, FLASH_AUTOPLAY_STAND, FLASH_LEVELS_PER_MAP } from './countFlash';
 
 /**
@@ -240,6 +241,10 @@ interface LevelBase {
   /** One or two sentences shown before the level starts. */
   readonly brief: string;
   readonly speed: SpeedPreset;
+  /** Three short lines for the clipboard's "Your mission" (the brief stands in without them). */
+  readonly mission?: readonly [string, string, string];
+  /** The clipboard photo's caption, e.g. "1 DECK". */
+  readonly tag?: string;
 }
 
 /**
@@ -362,15 +367,6 @@ export interface StrategyLevel extends StreakBase {
 // Mini-games — each has its own store and screen, a star per wave / grid /
 // set / stage (two clear the level), strikes and the draining meter.
 // ---------------------------------------------------------------------------
-
-/** Swipe Strategy: hands slide in; swipe ← hit, → stand, ↑ double, ↓ split. */
-export interface SwipeStrategyLevel extends LevelBase {
-  readonly mode: 'swipeStrategy';
-  readonly deckCount: DeckCount;
-  readonly waves: number;
-  readonly handsPerWave: number;
-  readonly strikes: number;
-}
 
 /** Divide and Match: drag a count tile onto a deck tile that divides to the target true count. */
 export interface DivideMatchLevel extends LevelBase {
@@ -563,7 +559,6 @@ export type TrainingLevelSpec =
   | CardGroupLevel
   | CancelGridLevel
   | StrategyLevel
-  | SwipeStrategyLevel
   | DivideMatchLevel
   | ChipRushLevel
   | FlipPointLevel
@@ -574,7 +569,8 @@ export type TrainingLevelSpec =
   | IndexPlayLevel
   | ShoeRunLevel
   | CountStreamLevel
-  | TableCountLevel;
+  | TableCountLevel
+  | GameLevel;
 
 export type TrainingMode = TrainingLevelSpec['mode'];
 
@@ -609,6 +605,12 @@ export interface TrainingMapSpec {
   /** What this casino teaches, e.g. "Running Count Basics". */
   readonly theme: string;
   readonly levels: readonly TrainingLevelSpec[];
+  /**
+   * Tables to clear before the boss, in order. They are numbered on from the
+   * ladder (7, 8…) so each keeps its own stars, and once cleared they stay
+   * cleared: failing the boss restarts only the boss.
+   */
+  readonly gates?: readonly TrainingLevelSpec[];
 }
 
 const RC: readonly QuestionKind[] = ['runningCount'];
@@ -631,11 +633,11 @@ export function isRoundsLevel(spec: TrainingLevelSpec): spec is CountStreamLevel
 /** The mini-games: each runs on its own store and screen. */
 export const MINI_GAME_MODES = [
   'cancelGrid',
-  'swipeStrategy',
   'divideMatch',
   'chipRush',
   'flipPoint',
   'busyTable',
+  'game',
 ] as const;
 export type MiniGameMode = (typeof MINI_GAME_MODES)[number];
 
@@ -775,80 +777,92 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
     ],
   },
   // -------------------------------------------------------------------------
-  // Map 2 — Io Inferno: basic strategy (easy, 2 decks)
+  // Map 2 — Io Inferno: basic strategy (one and two decks)
   // -------------------------------------------------------------------------
   {
     mapId: 2,
     theme: 'Basic Strategy',
     levels: [
       {
-        mode: 'strategy',
+        mode: 'game',
+        game: 'chartFill',
         level: 1,
-        title: 'Hit or Stand?',
+        title: 'Chart Fill',
         brief:
-          'A hand and the dealer’s card. Tap the book play — hit, stand, double or split — before the meter empties. A miss shows the right move and why. Three strikes.',
+          'A piece of the strategy chart with gaps in it. Drag S (stand) and H (hit) tiles into the gaps. Hard totals first, then soft totals.',
+        mission: ['Drag S and H tiles into the chart gaps', 'Finish 2 boards', 'Then a 10-card count check'],
+        tag: 'S OR H?',
         speed: 'easy',
         deckCount: 2,
-        kinds: ['hard', 'soft', 'pairs'],
-        streakTarget: 21,
+        boards: ['hard', 'soft'],
+        gapsPerRow: 2,
         strikes: 3,
+        unit: 'ROWS',
+        countCheck: true,
       },
       {
-        mode: 'swipeStrategy',
+        mode: 'game',
+        game: 'paintDoubles',
         level: 2,
-        title: 'Swipe Strategy',
+        title: 'Paint the Doubles',
         brief:
-          'Hands slide in one at a time. Swipe ← to hit, → to stand, ↑ to double, ↓ to split. Fast right swipes build a combo; a wrong one is a strike. A star per wave of ten.',
+          'An empty piece of the chart. Swipe along each row to paint the boxes where you double down, then tap ROW DONE.',
+        mission: ['Paint the boxes where you double', 'Hard totals, then soft hands', 'Then a 10-card count check'],
+        tag: 'DOUBLE?',
         speed: 'easy',
+        deckCount: 2,
+        stages: ['hard', 'soft', 'mixed'],
+        strikes: 3,
+        unit: 'ROWS',
+        countCheck: true,
+      },
+      {
+        mode: 'game',
+        game: 'pullApart',
+        level: 3,
+        title: 'Pull Apart',
+        brief:
+          'A pair against the dealer’s card. Pull the two cards apart to split them, or push them together to keep the hand.',
+        mission: ['Pull a pair apart to split it', 'Push it together to keep it', 'Then a 10-card count check'],
+        tag: 'SPLIT?',
+        speed: 'easy',
+        deckCount: 2,
+        pairsPerStage: 12,
+        answerMs: [9000, 8000, 7000],
+        strikes: 3,
+        unit: 'PAIRS',
+        countCheck: true,
+      },
+      {
+        mode: 'game',
+        game: 'sortHands',
+        level: 4,
+        title: 'Sort the Hands',
+        brief:
+          'Hands slide down one at a time, each with the dealer’s card. Drag the hand into the right bin: HIT, STAND, DOUBLE or SPLIT.',
+        mission: ['Drag each hand into its bin', '3 waves of 10 hands', 'Then a 10-card count check'],
+        tag: '4 BINS',
+        speed: 'normal',
         deckCount: 2,
         waves: 3,
         handsPerWave: 10,
+        answerMsStart: 9000,
+        answerMsEnd: 6000,
         strikes: 3,
-      },
-      {
-        mode: 'strategy',
-        level: 3,
-        title: 'Strategy Stages',
-        brief:
-          'Hard totals, then soft totals, then pairs — eight right in each earns a star. Three strikes for the whole run, and the meter keeps draining.',
-        speed: 'normal',
-        deckCount: 2,
-        kinds: ['hard'],
-        stageLength: 8,
-        stages: [{ kinds: ['hard'] }, { kinds: ['soft'] }, { kinds: ['pairs'] }],
-        streakTarget: 16,
-        strikes: 3,
-      },
-      {
-        mode: 'shoeRun',
-        level: 4,
-        title: 'Play and Count',
-        brief:
-          'Hands come from a two-deck shoe and you play every one — by the book, no glowing hints. Every few hands the deal pauses: type the running count.',
-        speed: 'normal',
-        deckCount: 2,
-        hands: 20,
-        betting: false,
-        heat: false,
-        insurance: false,
-        indexPlays: false,
-        checks: RC,
-        checkEvery: 4,
-        checkGap: { min: 3, max: 5 },
-        answerInput: 'entry',
-        gradeMoves: true,
-        clearAccuracy: 0.8,
-        perfectAccuracy: 1,
+        unit: 'SORTED',
+        countCheck: true,
       },
       {
         mode: 'shoeRun',
         level: 5,
         title: 'Table Night',
         brief:
-          'Twelve hands at the two-deck table. Every move is graded and nothing glows. Before each hand, call the running count with eight seconds on the clock.',
+          'A real one-deck table. You play ten hands with no glowing hint, and pick the running count from four choices before each deal.',
+        mission: ['Play 10 hands at a 1-deck table', 'Call the count before each deal', 'Get 80% right'],
+        tag: '1 DECK',
         speed: 'normal',
-        deckCount: 2,
-        hands: 12,
+        deckCount: 1,
+        hands: 10,
         betting: false,
         heat: false,
         insurance: false,
@@ -866,10 +880,12 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         level: 6,
         title: 'Clean Shoe',
         brief:
-          'Boss. A whole two-deck shoe, played by you with no hints, the count called before every hand. A third bad move or a third wrong count ends it. 85% right clears.',
+          'Boss. One two-deck shoe, about 20 hands. You play every hand with no hints and set the running count before each one. A third bad move or a third wrong count ends it.',
+        mission: ['Count a 2-deck shoe that deals itself', 'Then play a full shoe, no hints', 'Get 85% right'],
+        tag: '2 DECKS',
         speed: 'normal',
         deckCount: 2,
-        hands: 40,
+        hands: 20,
         betting: false,
         heat: false,
         insurance: false,
@@ -882,6 +898,27 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         maxCountMisses: 2,
         clearAccuracy: 0.85,
         perfectAccuracy: 1,
+      },
+    ],
+    gates: [
+      {
+        mode: 'game',
+        game: 'shoeCount',
+        level: 7,
+        title: 'Shoe Run',
+        brief:
+          'A two-deck table with three seats that deals and plays itself. You only count. It pauses for two check stops, then stops for good near the end and asks for the running count.',
+        mission: ['Count a 2-deck shoe that deals itself', 'Then play a full shoe, no hints', 'Get 85% right'],
+        tag: '2 DECKS',
+        speed: 'normal',
+        deckCount: 2,
+        seats: 3,
+        checks: 2,
+        checkZone: { min: 0.25, max: 0.75 },
+        checkAsks: RC,
+        finalZone: { min: 0.85, max: 0.9 },
+        strikes: 0,
+        unit: 'STOPS',
       },
     ],
   },
@@ -1360,11 +1397,51 @@ export function trainingLevelsForMap(mapId: number): readonly TrainingLevelSpec[
 }
 
 export function trainingLevelSpec(mapId: number, level: number): TrainingLevelSpec {
-  const spec = trainingMapSpec(mapId).levels[level - 1];
-  if (!spec || level < 1 || level > FLASH_LEVELS_PER_MAP) {
+  const map = trainingMapSpec(mapId);
+  const spec =
+    map.levels.find((entry) => entry.level === level) ?? map.gates?.find((entry) => entry.level === level);
+  if (!spec) {
     throw new RangeError(`No training level ${level} on map ${mapId}`);
   }
   return spec;
+}
+
+/** The tables to clear before a casino's boss (see `TrainingMapSpec.gates`). */
+export function gateLevels(mapId: number): readonly TrainingLevelSpec[] {
+  return TRAINING_MAPS.find((entry) => entry.mapId === mapId)?.gates ?? [];
+}
+
+export function isGateLevel(mapId: number, level: number): boolean {
+  return gateLevels(mapId).some((entry) => entry.level === level);
+}
+
+/**
+ * How a level is named on its plaque: "3", and on a casino whose level 6 has
+ * several tables "6A", "6B"… with the boss last.
+ */
+export function levelLabel(mapId: number, level: number): string {
+  const gates = gateLevels(mapId);
+  if (gates.length === 0 || level < FLASH_LEVELS_PER_MAP) {
+    return String(level);
+  }
+  const index = level === FLASH_LEVELS_PER_MAP ? gates.length : gates.findIndex((entry) => entry.level === level);
+  return `${FLASH_LEVELS_PER_MAP}${String.fromCharCode(65 + Math.max(0, index))}`;
+}
+
+/** The level that follows `level`: the next gate, the boss after the last gate, or null after the boss. */
+export function levelAfter(mapId: number, level: number): number | null {
+  const gates = gateLevels(mapId);
+  const index = gates.findIndex((entry) => entry.level === level);
+  if (index >= 0) {
+    return gates[index + 1]?.level ?? FLASH_LEVELS_PER_MAP;
+  }
+  return level < FLASH_LEVELS_PER_MAP ? level + 1 : null;
+}
+
+/** The first gate not yet cleared, which level 6 opens on; null when the boss is next. */
+export function pendingGate(progress: Readonly<Record<string, number>>, mapId: number): number | null {
+  const open = gateLevels(mapId).find((entry) => (progress[`${mapId}:${entry.level}`] ?? 0) < CLEAR_STARS);
+  return open?.level ?? null;
 }
 
 // ---------------------------------------------------------------------------

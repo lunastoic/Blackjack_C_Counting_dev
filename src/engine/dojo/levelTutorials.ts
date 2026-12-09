@@ -55,23 +55,23 @@ const LEVEL_TUTORIALS: Readonly<Record<string, readonly TutorialSlide[]>> = {
   // Map 2 — Io Inferno: basic strategy
   // -------------------------------------------------------------------------
   '2:1': slides(
-    ['Every hand has a best move', 'It depends on your two cards and the dealer’s card you can see.'],
-    ['Pick it fast', 'Tap hit, stand, double or split before the meter empties. A miss shows the right move and why.'],
+    ['Fill the chart', 'Part of the hit-or-stand chart is missing. Drag an S or an H tile into each gap.'],
+    ['Two boards', 'A wrong tile is a strike. Finish both boards to clear the level.'],
   ),
   '2:2': slides(
-    ['Swipe the move', 'Swipe left to hit, right to stand, up to double, down to split.'],
-    ['Build a combo', 'Fast right swipes stack a combo. A wrong swipe is a strike. A star for each wave of ten.'],
+    ['Paint the doubles', 'Swipe across the boxes where the book says to double. Some rows have none.'],
+    ['Row by row', 'Tap Row Done to check a row. Hard totals first, then soft hands.'],
   ),
   '2:3': slides(
-    ['Three kinds of hand', 'Hard totals first, then soft totals with an Ace, then pairs.'],
-    ['Eight right per stage', 'Each stage earns a star. Three strikes for the whole run.'],
+    ['Split or keep', 'A pair comes up against the dealer’s card. Pull the cards apart to split, or keep them together.'],
+    ['Beat the clock', 'Twelve pairs a stage, and the clock gets shorter. A miss or a slow answer is a strike.'],
   ),
   '2:4': slides(
-    ['Play and count together', 'You play every hand by the book — nothing glows now.'],
-    ['When the deal pauses', 'Every few hands, type the running count. Bad moves and wrong counts both cost you.'],
+    ['Sort the hands', 'Drag each hand into its bin: hit, stand, double or split.'],
+    ['Three waves', 'Ten hands a wave, a star for each. A hand in the wrong bin is a strike.'],
   ),
   '2:5': slides(
-    ['Table night', 'Twelve hands. Every move is graded and no button lights up.'],
+    ['Table night', 'Ten hands. Every move is graded and no button lights up.'],
     ['Count before you bet', 'Before each hand, call the running count — eight seconds on the clock.'],
   ),
   '2:6': slides(

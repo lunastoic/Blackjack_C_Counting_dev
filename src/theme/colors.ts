@@ -121,6 +121,20 @@ export const colors = {
   arcadeCrescentLight: '#FFE9A0',
   arcadeCrescent: '#EFC24A',
   arcadeCrescentDeep: '#B98A1E',
+  // The level clipboard — wood board, paper, the red stamp and the photo
+  clipWood: '#7A4A26',
+  clipWoodDeep: '#4A2B14',
+  clipPaper: '#F1E6CC',
+  clipPaperEdge: '#D9CBA8',
+  clipInk: '#2B1D05',
+  clipStamp: '#B3312B',
+  clipMetal: '#A7ADB3',
+  clipMetalDeep: '#5F656B',
+  clipPhoto: '#FBF6E9',
+  // Simple level HUD
+  simpleStrikeOff: '#00000073',
+  simpleDim: '#C9CFC4',
+  simpleSlot: '#00000059',
 } as const;
 
 export type ColorToken = keyof typeof colors;

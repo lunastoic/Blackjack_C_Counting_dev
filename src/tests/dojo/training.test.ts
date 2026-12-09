@@ -42,6 +42,7 @@ import {
   TableCountLevel,
   totalCheckpoints,
   TRAINING_MAPS,
+  gateLevels,
   trainingLevelSpec,
   trainingLevelsForMap,
   TrainingScript,
@@ -165,15 +166,24 @@ describe('training ladder — configuration', () => {
 
   it('each map teaches one skill: strategy, true count, bets, play changes, then casino conditions', () => {
     expect(trainingLevelsForMap(2).map((spec) => spec.mode)).toEqual([
-      'strategy',
-      'swipeStrategy',
-      'strategy',
-      'shoeRun',
+      'game',
+      'game',
+      'game',
+      'game',
       'shoeRun',
       'shoeRun',
     ]);
-    expect(trainingLevelSpec(2, 3)).toMatchObject({ stageLength: 8, stages: [{ kinds: ['hard'] }, { kinds: ['soft'] }, { kinds: ['pairs'] }] });
-    expect(trainingLevelSpec(2, 4)).toMatchObject({ title: 'Play and Count', gradeMoves: true, checkGap: { min: 3, max: 5 } });
+    expect(trainingLevelsForMap(2).map((spec) => (spec.mode === 'game' ? spec.game : spec.title))).toEqual([
+      'chartFill',
+      'paintDoubles',
+      'pullApart',
+      'sortHands',
+      'Table Night',
+      'Clean Shoe',
+    ]);
+    // The Shoe Run stands in front of the boss as level 6A, with stars of its own.
+    expect(gateLevels(2).map((spec) => [spec.level, spec.mode === 'game' && spec.game])).toEqual([[7, 'shoeCount']]);
+    expect(gateLevels(1)).toEqual([]);
     expect(trainingLevelsForMap(3).map((spec) => spec.mode)).toEqual([
       'deckEstimate',
       'divideMatch',
@@ -203,7 +213,7 @@ describe('training ladder — configuration', () => {
     expect(trainingLevelSpec(6, 4)).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
   });
 
-  it('deck counts climb by map: 1, then 2, then 1→4, 2→6, and 4→8', () => {
+  it('deck counts climb by map: 1, then 1→2, then 1→4, 2→6, and 4→8', () => {
     const decksOf = (spec: TrainingLevelSpec): number[] => {
       if (spec.mode === 'deckEstimate') {
         return (spec.stages ?? [spec]).flatMap((stage) => stage.shoeSizes ?? spec.shoeSizes);
@@ -217,7 +227,7 @@ describe('training ladder — configuration', () => {
       const decks = trainingLevelsForMap(mapId).flatMap(decksOf);
       return [Math.min(...decks), Math.max(...decks)];
     };
-    expect(range(2)).toEqual([2, 2]);
+    expect(range(2)).toEqual([1, 2]);
     expect(range(3)).toEqual([1, 4]);
     expect(range(4)).toEqual([4, 6]);
     expect(range(5)).toEqual([8, 8]);
@@ -369,7 +379,7 @@ describe('training ladder — star stages', () => {
       expect(targets[1]).toBeLessThan(targets[2]);
     }
     expect(starTargets(trainingLevelSpec(1, 1))).toEqual([11, 21, 32]);
-    expect(starTargets(trainingLevelSpec(2, 1))).toEqual([11, 21, 32]);
+    expect(starTargets(trainingLevelSpec(2, 1))).toEqual([1, 2, 3]);
     expect(starTargets(trainingLevelSpec(2, 2))).toEqual([1, 2, 3]);
   });
 

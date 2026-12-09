@@ -39,7 +39,7 @@ describe('requirementTiles', () => {
   });
 
   it('Clean Shoe: the boss’s two strike counts', () => {
-    expect(bare(trainingLevelSpec(2, 6))).toEqual(['40 hands', '2 decks', '3+3 move / count strikes']);
+    expect(bare(trainingLevelSpec(2, 6))).toEqual(['20 hands', '2 decks', '3+3 move / count strikes']);
   });
 
   it('Beat the Casino: the pit boss, and the back-off in the note', () => {

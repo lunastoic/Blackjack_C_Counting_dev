@@ -2,6 +2,8 @@ import { hiLoValue } from '../../engine/cards/card';
 import {
   CountStreamLevel,
   flashLevelKey,
+  gateLevels,
+  pendingGate,
   FLASH_LEVELS_PER_MAP,
   isMiniGame,
   isRoundsLevel,
@@ -384,7 +386,7 @@ describe('training store — streak drills', () => {
   });
 
   it('strikes taper by difficulty — three easy, two medium, one hard: a second miss on map 6 ends the run', () => {
-    store().load(2, 1);
+    store().load(1, 1);
     expect(store().spec).toMatchObject({ streakTarget: 21, strikes: 3 });
     store().load(4, 1);
     expect(store().spec).toMatchObject({ streakTarget: 21, strikes: 2 });
@@ -451,31 +453,6 @@ describe('training store — streak drills', () => {
       expect(item?.kind === 'cards' ? item.cards.length : 0).toBe(4);
       answerCorrectly();
     }
-    expect(store().status).toBe('levelComplete');
-    expect(store().stars).toBe(3);
-  });
-
-  it('basic strategy serves a hand against the dealer card, staged hard → soft → pairs', () => {
-    store().load(2, 3);
-    store().begin();
-    const kinds: string[] = [];
-    for (let n = 1; n <= 24; n++) {
-      if (store().status === 'cleared') {
-        store().keepGoing();
-      }
-      const item = store().item;
-      if (item?.kind !== 'strategy') {
-        throw new Error('expected a strategy hand');
-      }
-      expect(item.item.playerCards).toHaveLength(2);
-      expect(item.item.choices).toContain(item.item.correct);
-      expect(store().question?.choices ?? item.item.choices).toContain(item.item.correct);
-      kinds.push(item.item.kind);
-      answerCorrectly();
-    }
-    expect(kinds.slice(0, 8).every((kind) => kind === 'hard')).toBe(true);
-    expect(kinds.slice(8, 16).every((kind) => kind === 'soft')).toBe(true);
-    expect(kinds.slice(16).every((kind) => kind === 'pairs')).toBe(true);
     expect(store().status).toBe('levelComplete');
     expect(store().stars).toBe(3);
   });
@@ -1021,6 +998,11 @@ describe('training store — live tables', () => {
         expect(store().stars).toBe(3);
         expect(useDojoStore.getState().flashLevels[flashLevelKey(map.mapId, spec.level)]).toBe(3);
         store().reset();
+      }
+      // A gate table in front of the boss (6A) clears like any other level.
+      for (const gate of gateLevels(map.mapId)) {
+        expect(playMiniGamePerfectly(map.mapId, gate.level)).toBe(3);
+        expect(pendingGate(useDojoStore.getState().flashLevels, map.mapId)).toBeNull();
       }
       expect(useDojoStore.getState().isMapFlashComplete(map.mapId)).toBe(true);
       expect(useProgressionStore.getState().licenseForMap(map.mapId)).toBe('licensed');

@@ -94,7 +94,6 @@ function streakUnit(spec: TrainingLevelSpec): string {
     case 'cancelGrid':
     case 'divideMatch':
       return 'grids';
-    case 'swipeStrategy':
     case 'chipRush':
     case 'busyTable':
       return spec.mode === 'busyTable' ? 'stages' : 'waves';

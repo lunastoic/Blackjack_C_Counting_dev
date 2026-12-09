@@ -1,14 +1,14 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import React from 'react';
+import { GameLevelScreen } from '../../../components/training/games/GameLevelScreen';
 import { BusyTableScreen } from '../../../components/training/BusyTableScreen';
 import { CancelGridScreen } from '../../../components/training/CancelGridScreen';
 import { ChipRushScreen } from '../../../components/training/ChipRushScreen';
 import { DivideMatchScreen } from '../../../components/training/DivideMatchScreen';
 import { FlipPointScreen } from '../../../components/training/FlipPointScreen';
-import { SwipeStrategyScreen } from '../../../components/training/SwipeStrategyScreen';
 import { ShoeRunScreen } from '../../../components/training/ShoeRunScreen';
 import { TrainingLevelScreen } from '../../../components/training/TrainingLevelScreen';
-import { isFlashLevel, trainingLevelSpec } from '../../../engine/dojo';
+import { FLASH_LEVELS_PER_MAP, isFlashLevel, isGateLevel, pendingGate, trainingLevelSpec } from '../../../engine/dojo';
 import { mapById } from '../../../engine/betting/casino';
 import { useDojoStore } from '../../../stores/dojoStore';
 import { FLASH_DEBUG_AVAILABLE, useFlashDebugStore } from '../../../stores/flashDebugStore';
@@ -21,16 +21,26 @@ export default function FlashLevelRoute() {
   const level = Number(params.level);
   // A level opens with its casino (earned or bought), then in ladder order.
   const mapUnlocked = useProgressionStore((state) => state.isMapUnlocked(mapId));
+  // A table before the boss opens with level 6 itself.
+  const gate = Number.isInteger(mapId) && isGateLevel(mapId, level);
+  const ladderLevel = gate ? FLASH_LEVELS_PER_MAP : level;
   const unlocked = useDojoStore((state) =>
-    Number.isInteger(mapId) && isFlashLevel(level) ? state.isFlashLevelUnlocked(mapId, level) : false,
+    Number.isInteger(mapId) && isFlashLevel(ladderLevel) ? state.isFlashLevelUnlocked(mapId, ladderLevel) : false,
+  );
+  // Level 6 opens on the first of its tables not yet cleared.
+  const openGate = useDojoStore((state) =>
+    level === FLASH_LEVELS_PER_MAP && Number.isInteger(mapId) ? pendingGate(state.flashLevels, mapId) : null,
   );
   const debugUnlockAll = useFlashDebugStore((state) => FLASH_DEBUG_AVAILABLE && state.unlockAll);
 
-  if (!mapById(mapId) || !isFlashLevel(level)) {
+  if (!mapById(mapId) || !isFlashLevel(ladderLevel)) {
     return <Redirect href="/" />;
   }
   if (!(mapUnlocked && unlocked) && !debugUnlockAll) {
     return <Redirect href={{ pathname: '/levels/[mapId]', params: { mapId: String(mapId) } }} />;
+  }
+  if (openGate !== null) {
+    return <Redirect href={{ pathname: '/flash/[mapId]/[level]', params: { mapId: String(mapId), level: String(openGate) } }} />;
   }
   const mode = trainingLevelSpec(mapId, level).mode;
   // A shoe the trainee plays (the bosses, Luna's table night) is not a drill.
@@ -42,9 +52,6 @@ export default function FlashLevelRoute() {
     return <CancelGridScreen mapId={mapId} level={level} />;
   }
   // The other mini-games: each is a board of its own, not a question stream.
-  if (mode === 'swipeStrategy') {
-    return <SwipeStrategyScreen mapId={mapId} level={level} />;
-  }
   if (mode === 'divideMatch') {
     return <DivideMatchScreen mapId={mapId} level={level} />;
   }
@@ -56,6 +63,10 @@ export default function FlashLevelRoute() {
   }
   if (mode === 'busyTable') {
     return <BusyTableScreen mapId={mapId} level={level} />;
+  }
+  // The hands-on games of maps 2–6, each in the simple level shell.
+  if (mode === 'game') {
+    return <GameLevelScreen mapId={mapId} level={level} />;
   }
   return <TrainingLevelScreen mapId={mapId} level={level} />;
 }
