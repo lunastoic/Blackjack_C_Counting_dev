@@ -35,6 +35,41 @@ import {
 } from './SimpleLevelParts';
 import { SlideCountCheck } from './SlideCountCheck';
 
+/** What the shell reads off a level: every game's spec has it, and an older level's adapter supplies it. */
+export interface ShellSpec {
+  readonly title: string;
+  readonly mission?: readonly [string, string, string];
+  readonly tag?: string;
+  /** The progress line's label: ROWS, HANDS, CHECKS. */
+  readonly unit: string;
+  /** Misses a run survives; 0 draws no strike dots. */
+  readonly strikes: number;
+}
+
+/**
+ * The run state the shell draws. A game store built on the shared core is
+ * one; an older level's screen passes an adapter over its own store.
+ */
+export type ShellGame = Pick<
+  GameCoreState,
+  | 'status'
+  | 'progress'
+  | 'target'
+  | 'misses'
+  | 'missSerial'
+  | 'rightSerial'
+  | 'stars'
+  | 'starBank'
+  | 'outcome'
+  | 'clock'
+  | 'stagesDone'
+  | 'begin'
+  | 'keepGoing'
+  | 'stopRun'
+  | 'finishCountCheck'
+  | 'reset'
+> & { readonly spec: ShellSpec | null };
+
 /**
  * The screen every hands-on game is drawn in: the casino's suede, a back
  * button and a one-line plaque, one progress line, the clock bar when the
@@ -45,8 +80,8 @@ import { SlideCountCheck } from './SlideCountCheck';
 interface SimpleLevelShellProps {
   readonly mapId: number;
   readonly level: number;
-  /** The game's store state (it carries the shared core). */
-  readonly game: GameCoreState;
+  /** The game's store state (it carries the shared core), or an adapter shaped like it. */
+  readonly game: ShellGame;
   /** Draw the clock bar (games with a per-answer clock). */
   readonly showClock?: boolean;
   /** The game board, drawn in the middle of the felt while a run is on. */
@@ -162,7 +197,7 @@ export function SimpleLevelShell({
           level={ladderLevel}
           boss={ladderLevel === FLASH_LEVELS_PER_MAP}
           title={intro.title}
-          mission={intro.mission ?? spec.mission}
+          mission={intro.mission ?? spec.mission ?? []}
           tag={intro.tag ?? spec.tag}
           starsEarned={starsEarned}
           onStart={game.begin}

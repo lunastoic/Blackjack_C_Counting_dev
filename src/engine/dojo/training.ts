@@ -646,6 +646,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'cardValue',
         level: 1,
         title: 'Card Values',
+        mission: ['Tap +1, 0 or −1 on each card', 'Get 21 right', 'Only 3 strikes'],
+        tag: '+1 0 −1',
         brief:
           'One card at a time. 2–6 count +1, 7–9 count 0, 10 through Ace count −1. Tap the value — 21 right clears it, and you have three strikes. The meter drains while you think; every right answer tops it up.',
         speed: 'beginner',
@@ -656,6 +658,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'cancelGrid',
         level: 2,
         title: 'Cancel Out',
+        mission: ['Drag +1 onto −1 to cancel', 'Call the count left over', 'Clear 3 grids, 3 strikes'],
+        tag: '= 0',
         brief:
           'A grid of cards. Drag a +1 onto the nearest −1 and both vanish; tap a 7, 8 or 9 to clear it. When no pairs are left, call the count of what remains. A star per grid, three strikes, and the meter drains while the grid is up — every clear tops it up.',
         speed: 'easy',
@@ -671,6 +675,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'cardGroup',
         level: 3,
         title: 'Card Groups',
+        mission: ['Call each group’s net count', 'Pairs, then 3s, then 4s', '16 right, 3 strikes'],
+        tag: '= +1',
         brief:
           'Pairs first, then three cards, then four — call the net value of each group. Eight right at each size earns a star: the pairs ★, the threes ★★ to clear it, the fours ★★★. Three strikes for the whole run, and the meter keeps draining.',
         speed: 'easy',
@@ -685,6 +691,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'countStream',
         level: 4,
         title: 'Card Rain',
+        mission: ['Count the cards as they fall', 'Set the count at each stop', 'Get 6 of 8 right'],
+        tag: 'COUNT?',
         brief:
           'Cards drop from the top one at a time and the count is never shown. Every 5 to 10 cards the rain stops — type the running count since the first card. Eight checks, two misses allowed, and the meter drains while you answer.',
         speed: 'easy',
@@ -705,6 +713,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'shoeRun',
         level: 5,
         title: 'Table Night',
+        mission: ['Play 10 hands, one deck', 'Call the count every hand', 'Get 8 of 10 right'],
+        tag: 'COUNT?',
         brief:
           'Your first real table: a one-deck shoe and ten hands to play — the glowing button is the book play. Before every hand, call the running count with the clock running. 80% right clears it, every one for three stars.',
         speed: 'normal',
@@ -725,6 +735,8 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         mode: 'countStream',
         level: 6,
         title: 'Zero Hero',
+        mission: ['Count one deck, card by card', 'Set the count when it stops', 'Win 2 of 3 rounds'],
+        tag: 'COUNT?',
         brief:
           'Boss. A shuffled deck, one card at a time — but the deal stops early, somewhere between card 39 and 48. Type the running count. Three rounds, a fresh deck each: two right clears it, all three for three stars. The meter drains while you answer.',
         speed: 'normal',
