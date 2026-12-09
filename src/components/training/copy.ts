@@ -92,7 +92,6 @@ export function starUnit(spec: TrainingLevelSpec): string {
 function streakUnit(spec: TrainingLevelSpec): string {
   switch (spec.mode) {
     case 'cancelGrid':
-    case 'divideMatch':
       return 'grids';
     case 'chipRush':
     case 'busyTable':

@@ -41,6 +41,7 @@ import { defaultRng, Rng, seededRng } from '../engine/shoe/rng';
 import {
   cardsRemaining,
   createShoe,
+  drawMany,
   EmptyShoeError,
   isShufflePending,
   reshuffleAround,
@@ -482,11 +483,32 @@ export const useShoeRunStore = create<ShoeRunState>()((set, get) => {
       }
       // The daily shoe deals the same shuffle all day, every attempt.
       const shuffle = daily && day ? seededRng(dailyShoeSeed(day)) : rng;
+      let shoe = createShoe(base.spec.deckCount, shuffle);
+      let runningCount = 0;
+      const join = base.spec.joinDealt;
+      if (join) {
+        // Sitting down mid-shoe: the cards already in the tray set the count.
+        const share = join.min + (join.max - join.min) * rng();
+        const gone = drawMany(shoe, Math.round(shoe.cards.length * share), 'faceUp');
+        shoe = gone.shoe;
+        runningCount = gone.cards.reduce((sum, card) => sum + hiLoValue(card.rank), 0);
+      }
       set({
         ...base,
-        shoe: createShoe(base.spec.deckCount, shuffle),
+        shoe,
+        runningCount,
         nextCheckAt: base.spec.checkGap ? gapHands(base.spec.checkGap) : 0,
       });
+      if (join) {
+        verdictSerial += 1;
+        set({
+          verdict: {
+            right: true,
+            text: `You sit down at running count ${formatSigned(runningCount)}`,
+            serial: verdictSerial,
+          },
+        });
+      }
       toNextHand();
     },
 

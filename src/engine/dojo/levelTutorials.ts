@@ -83,28 +83,28 @@ const LEVEL_TUTORIALS: Readonly<Record<string, readonly TutorialSlide[]>> = {
   // Map 3 — Europa Ice: the true count
   // -------------------------------------------------------------------------
   '3:1': slides(
-    ['How much is left?', 'Look at the discard tray against the shoe. Tap the decks still to come.'],
-    ['Bigger shoes each stage', 'One deck, then two, then four. A star for each stage.'],
+    ['Which shoe is better?', 'Each shoe shows a running count and a discard tray. Tap the one that is better for you.'],
+    ['Count per deck', 'A big count spread over many decks is worth less than a small one near the end.'],
   ),
   '3:2': slides(
-    ['Divide and match', 'A target true count sits on top. Count tiles and deck tiles fill the grid.'],
-    ['Make the target', 'Drag a count onto a deck tile that divides to it: +6 on 3 decks makes +2.'],
+    ['Deal it out', 'The running count is a pile of chips. Each deck left is a box. Give every box the same.'],
+    ['Left over stays', 'What one box holds is the true count. Chips that can’t make a full round stay in the pile.'],
   ),
   '3:3': slides(
     ['The true count', 'Running count ÷ decks left, rounded down. +8 with 2 decks left is +4.'],
-    ['Three stages', 'Whole decks, then half decks, then negative counts. Eight right each.'],
+    ['Fill the grid', 'Drag true counts into the gaps. Whole decks, then half decks, then minus counts.'],
   ),
   '3:4': slides(
-    ['Live true count', 'Cards stream from a two-deck shoe; the count is yours to keep.'],
-    ['Two answers per pause', 'Type the decks left, then the true count. Both must be right.'],
+    ['Read the tray', 'The top row is now discard trays. Take the cards dealt from the shoe to get decks left.'],
+    ['Then divide', 'Drag in the true count for each box. Three strikes for the run.'],
   ),
   '3:5': slides(
-    ['Table night, true count', 'Twelve hands at a four-deck table, your moves graded.'],
+    ['Table night, true count', 'Twelve hands at a four-deck table, with the right move lit for you.'],
     ['Call the true count', 'Before each hand, the TRUE count — ten seconds on the clock.'],
   ),
   '3:6': slides(
-    ['Boss: count along', 'The hands play themselves at a four-deck table. You just follow every card.'],
-    ['Two calls per hand', 'Before each hand: the running count, then the true count. 85% clears.'],
+    ['Boss: the ice table', 'Sixteen hands at a six-deck table. No chart, and your moves are graded.'],
+    ['Two calls per hand', 'Before each deal: the running count, then the true count. 85% clears.'],
   ),
 
   // -------------------------------------------------------------------------

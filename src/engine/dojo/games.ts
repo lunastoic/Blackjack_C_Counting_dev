@@ -85,7 +85,57 @@ export interface ShoeCountLevel extends GameBase {
   readonly finalZone: { readonly min: number; readonly max: number };
 }
 
+/**
+ * Better Shoe: two (later three) shoes side by side, each with a running
+ * count and a discard tray. Tap the one with the highest true count.
+ */
+export interface BetterShoeLevel extends GameBase {
+  readonly game: 'betterShoe';
+  /** Right answers that finish a stage. */
+  readonly perStage: number;
+  /** One per star: how many shoes to choose from, and whether decks left is printed. */
+  readonly stages: readonly { readonly shoes: 2 | 3; readonly showDecks: boolean }[];
+  /** Size of the shoes on show, in decks. */
+  readonly shoeDecks: DeckCount;
+}
+
+/**
+ * Deal It Out: the running count is a pile of chips, each deck left a box.
+ * Share the chips so every box holds the same; one box is the true count,
+ * and what can't make another round stays in the pile.
+ */
+export interface DealItOutLevel extends GameBase {
+  readonly game: 'dealItOut';
+  readonly puzzlesPerStage: number;
+  /** Decks left (boxes) for each star's stage. */
+  readonly decksByStage: readonly number[];
+  /** The largest running count (chips in the pile). */
+  readonly maxCount: number;
+}
+
+/**
+ * Count Grid: running counts down the side, decks left across the top, each
+ * box the true count. Drag number tiles into the gaps. With `trays` the top
+ * row is pictures of a discard tray instead of numbers (Tray Grid).
+ */
+export interface CountGridLevel extends GameBase {
+  readonly game: 'countGrid' | 'trayGrid';
+  readonly boardsPerStage: number;
+  readonly stages: readonly {
+    /** Half decks across the top. */
+    readonly halfDecks: boolean;
+    /** Minus counts down the side. */
+    readonly negatives: boolean;
+    /** Tray Grid only: the shoe the trays belong to, and whether they carry deck marks. */
+    readonly trayDecks?: DeckCount;
+    readonly trayMarks?: boolean;
+  }[];
+}
+
 export type GameLevel =
+  | BetterShoeLevel
+  | DealItOutLevel
+  | CountGridLevel
   | ChartFillLevel
   | PaintDoublesLevel
   | PullApartLevel
@@ -97,6 +147,12 @@ export type GameName = GameLevel['game'];
 /** Stages (one per star) a game runs through. */
 export function gameStageCount(spec: GameLevel): number {
   switch (spec.game) {
+    case 'betterShoe':
+    case 'countGrid':
+    case 'trayGrid':
+      return spec.stages.length;
+    case 'dealItOut':
+      return spec.decksByStage.length;
     case 'chartFill':
       return spec.boards.length;
     case 'paintDoubles':

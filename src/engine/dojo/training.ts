@@ -368,17 +368,6 @@ export interface StrategyLevel extends StreakBase {
 // set / stage (two clear the level), strikes and the draining meter.
 // ---------------------------------------------------------------------------
 
-/** Divide and Match: drag a count tile onto a deck tile that divides to the target true count. */
-export interface DivideMatchLevel extends LevelBase {
-  readonly mode: 'divideMatch';
-  /** One grid per star. */
-  readonly grids: readonly { readonly rows: number; readonly cols: number }[];
-  /** Deck tiles run from ½ (or 1) up to this many decks. */
-  readonly maxDecks: number;
-  readonly halfDecks: boolean;
-  readonly strikes: number;
-}
-
 /** Chip Rush: true-count cards slide toward an edge; drop the right bet stack before they escape. */
 export interface ChipRushLevel extends LevelBase {
   readonly mode: 'chipRush';
@@ -438,6 +427,11 @@ export interface ShoeRunLevel extends LevelBase {
   readonly hints?: boolean;
   /** Checks come every `min`–`max` hands instead of every `checkEvery`. */
   readonly checkGap?: { readonly min: number; readonly max: number };
+  /**
+   * You sit down part-way through the shoe: this share of it is already in
+   * the tray, and you are told the running count it left behind.
+   */
+  readonly joinDealt?: { readonly min: number; readonly max: number };
   /** One more bad play than this ends the run. */
   readonly maxMoveMisses?: number;
   /** One more wrong count than this ends the run. */
@@ -559,7 +553,6 @@ export type TrainingLevelSpec =
   | CardGroupLevel
   | CancelGridLevel
   | StrategyLevel
-  | DivideMatchLevel
   | ChipRushLevel
   | FlipPointLevel
   | BusyTableLevel
@@ -633,7 +626,6 @@ export function isRoundsLevel(spec: TrainingLevelSpec): spec is CountStreamLevel
 /** The mini-games: each runs on its own store and screen. */
 export const MINI_GAME_MODES = [
   'cancelGrid',
-  'divideMatch',
   'chipRush',
   'flipPoint',
   'busyTable',
@@ -930,85 +922,91 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
     theme: 'True Count',
     levels: [
       {
-        mode: 'deckEstimate',
+        mode: 'game',
+        game: 'betterShoe',
         level: 1,
-        title: 'Decks Left',
+        title: 'Better Shoe',
         brief:
-          'Read the discard tray against the shoe and tap how many decks are still to come. One-deck shoes first, then two, then four — a star for each.',
-        speed: 'normal',
-        shoeSizes: [1],
-        precision: 0.5,
-        anyPenetration: false,
-        showDeckScale: false,
-        stageLength: 8,
-        stages: [{ shoeSizes: [1] }, { shoeSizes: [2] }, { shoeSizes: [4] }],
-        streakTarget: 16,
-        strikes: 3,
-      },
-      {
-        mode: 'divideMatch',
-        level: 2,
-        title: 'Divide and Match',
-        brief:
-          'A grid of count tiles and deck tiles, and a target true count on top. Drag a count onto a deck tile that divides to the target — both vanish. A wrong pair is a strike. A star per grid.',
-        speed: 'normal',
-        grids: [
-          { rows: 4, cols: 5 },
-          { rows: 4, cols: 5 },
-          { rows: 4, cols: 5 },
-        ],
-        maxDecks: 4,
-        halfDecks: true,
-        strikes: 3,
-      },
-      {
-        mode: 'trueCount',
-        level: 3,
-        title: 'Division Stages',
-        brief:
-          'True count = running count ÷ decks left, rounded down. Whole decks first, then half decks, then negative counts — eight right each for a star.',
-        speed: 'normal',
-        halfDecks: false,
-        negatives: false,
-        cleanDivision: true,
-        answerInput: 'choices',
-        maxDecks: 1,
-        stageLength: 8,
+          'Two shoes side by side, each with a running count and a discard tray. Tap the one that is better for you right now.',
+        mission: ['Two shoes, each with a count', 'Tap the better one', 'Get 12 right'],
+        tag: 'WHICH ONE?',
+        speed: 'beginner',
+        perStage: 12,
         stages: [
-          { maxDecks: 1, halfDecks: false, negatives: false, cleanDivision: true },
-          { maxDecks: 2, halfDecks: true, negatives: false, cleanDivision: false },
-          { maxDecks: 4, halfDecks: true, negatives: true, cleanDivision: false },
+          { shoes: 2, showDecks: true },
+          { shoes: 2, showDecks: false },
+          { shoes: 3, showDecks: false },
         ],
-        streakTarget: 16,
+        shoeDecks: 6,
         strikes: 3,
+        unit: 'RIGHT',
       },
       {
-        mode: 'countStream',
-        level: 4,
-        title: 'Live True Count',
+        mode: 'game',
+        game: 'dealItOut',
+        level: 2,
+        title: 'Deal It Out',
         brief:
-          'Cards stream from a two-deck shoe. At each pause, type the decks left, then the true count — both must be right. Eight checks, two misses allowed.',
-        speed: 'normal',
-        deckCount: 2,
-        cardCount: 92,
-        checkpoints: 8,
-        questions: ['decksRemaining', 'trueCount'],
-        questionOrder: 'paired',
-        pass: { minCorrect: 6, maxRunningCountMisses: 2 },
-        finalCountQuestion: false,
-        answerInput: 'entry',
-        showDeckScale: false,
-        timed: true,
+          'The running count is a pile of chips and each deck left is an empty box. Share the chips so every box gets the same number. What one box holds is the true count.',
+        mission: ['Share the count between the decks left', 'Solve 8 puzzles', 'No clock'],
+        tag: '÷ DECKS',
+        speed: 'beginner',
+        puzzlesPerStage: 8,
+        decksByStage: [2, 3, 4],
+        maxCount: 14,
+        strikes: 3,
+        unit: 'PUZZLES',
+      },
+      {
+        mode: 'game',
+        game: 'countGrid',
+        level: 3,
+        title: 'Count Grid',
+        brief:
+          'Running counts down the side, decks left across the top. Each box is the true count. Drag number tiles into the gaps.',
+        mission: ['Drag true counts into the grid', 'Fill 3 boards', 'Only 3 strikes'],
+        tag: 'TRUE?',
+        speed: 'beginner',
+        boardsPerStage: 3,
+        stages: [
+          { halfDecks: false, negatives: false },
+          { halfDecks: true, negatives: false },
+          { halfDecks: true, negatives: true },
+        ],
+        strikes: 3,
+        unit: 'BOARDS',
+      },
+      {
+        mode: 'game',
+        game: 'trayGrid',
+        level: 4,
+        title: 'Tray Grid',
+        brief:
+          'The same grid, but the top row is pictures of a discard tray. Read how many decks are left from each tray, then drag in the true count.',
+        mission: ['Read decks left from each tray', 'Drag in the true count', 'Fill 3 boards'],
+        tag: 'TRAY?',
+        speed: 'beginner',
+        boardsPerStage: 3,
+        stages: [
+          { halfDecks: false, negatives: false, trayDecks: 6, trayMarks: true },
+          { halfDecks: true, negatives: false, trayDecks: 6, trayMarks: false },
+          { halfDecks: true, negatives: true, trayDecks: 8, trayMarks: false },
+        ],
+        strikes: 3,
+        unit: 'BOARDS',
       },
       {
         mode: 'shoeRun',
         level: 5,
         title: 'Table Night',
         brief:
-          'Twelve hands at the four-deck table, your moves graded. Before each hand, call the TRUE count — ten seconds on the clock.',
+          'You sit down part-way through a four-deck shoe and are told the running count. Twelve hands with the right move lit for you. Before each hand, call the TRUE count — ten seconds on the clock.',
+        mission: ['Play 12 hands, four decks', 'Set the true count before each hand', 'Get 80% right'],
+        tag: 'TRUE?',
         speed: 'normal',
         deckCount: 4,
         hands: 12,
+        joinDealt: { min: 0.25, max: 0.4 },
         betting: false,
         heat: false,
         insurance: false,
@@ -1017,30 +1015,53 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         checkEvery: 1,
         checkTimeMs: 10000,
         answerInput: 'choices',
-        gradeMoves: true,
+        hints: true,
         clearAccuracy: 0.8,
         perfectAccuracy: 1,
       },
       {
-        mode: 'tableCount',
+        mode: 'shoeRun',
         level: 6,
-        title: 'Count-Along',
+        title: 'Ice Table',
         brief:
-          'Boss. Two players at a four-deck table and the hands play themselves — you just follow every card. Before each hand, call the running count, then the true count. 85% clears.',
+          'Boss. You join a six-deck table mid-shoe. Sixteen hands, no chart. Before each deal, set the running count, then the true count. Your moves are graded.',
+        mission: ['Count a 4-deck shoe that deals itself', 'Then play a 6-deck table, no chart', 'Get 85% right'],
+        tag: '6 DECKS',
+        speed: 'normal',
+        deckCount: 6,
+        hands: 16,
+        joinDealt: { min: 0.2, max: 0.35 },
+        betting: false,
+        heat: false,
+        insurance: false,
+        indexPlays: false,
+        checks: ['runningCount', 'trueCount'],
+        checkEvery: 1,
+        answerInput: 'entry',
+        gradeMoves: true,
+        clearAccuracy: 0.85,
+        perfectAccuracy: 0.95,
+      },
+    ],
+    gates: [
+      {
+        mode: 'game',
+        game: 'shoeCount',
+        level: 7,
+        title: 'Shoe Run',
+        brief:
+          'A four-deck table with three seats that deals and plays itself. You only count. The two check stops ask for the running count, then the true count. The final stop asks only for the running count.',
+        mission: ['Count a 4-deck shoe that deals itself', 'Then play a 6-deck table, no chart', 'Get 85% right'],
+        tag: '4 DECKS',
         speed: 'normal',
         deckCount: 4,
-        seats: 2,
-        play: 'strategy',
-        cardBudget: 4 * 52,
-        checkpoints: 16,
-        questions: ['runningCount', 'trueCount'],
-        questionOrder: 'paired',
-        pass: { minCorrect: 14, maxRunningCountMisses: 2 },
-        answerInput: 'entry',
-        showDeckScale: false,
-        distractions: false,
-        exam: false,
-        perHand: true,
+        seats: 3,
+        checks: 2,
+        checkZone: { min: 0.25, max: 0.75 },
+        checkAsks: ['runningCount', 'trueCount'],
+        finalZone: { min: 0.85, max: 0.9 },
+        strikes: 0,
+        unit: 'STOPS',
       },
     ],
   },

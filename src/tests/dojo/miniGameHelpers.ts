@@ -3,15 +3,15 @@ import {
   FLIP_MAX,
   FLIP_MIN,
   GameLevel,
-  isDivideMatch,
   isMiniGame,
-  remainingTiles,
   trainingLevelSpec,
 } from '../../engine/dojo';
 import { useBusyTableStore } from '../../stores/busyTableStore';
 import { frontCard, useChipRushStore } from '../../stores/chipRushStore';
-import { useDivideMatchStore } from '../../stores/divideMatchStore';
 import { useFlipPointStore } from '../../stores/flipPointStore';
+import { useBetterShoeStore } from '../../stores/betterShoeStore';
+import { useCountGridStore } from '../../stores/countGridStore';
+import { useDealItOutStore } from '../../stores/dealItOutStore';
 import { useChartFillStore } from '../../stores/chartFillStore';
 import { usePaintDoublesStore } from '../../stores/paintDoublesStore';
 import { usePullApartStore } from '../../stores/pullApartStore';
@@ -27,32 +27,6 @@ export function playMiniGamePerfectly(mapId: number, level: number): number {
   switch (spec.mode) {
     case 'game':
       return playGamePerfectly(mapId, level, spec);
-    case 'divideMatch': {
-      const game = useDivideMatchStore.getState;
-      game().load(mapId, level);
-      game().begin();
-      let guard = 0;
-      while (game().status !== 'levelComplete' && game().status !== 'failed' && guard++ < 2000) {
-        const state = game();
-        if (state.status === 'cleared') {
-          state.keepGoing();
-        } else if (state.status === 'playing') {
-          const grid = state.grid!;
-          const left = remainingTiles(grid);
-          const pair = left
-            .filter((tile) => tile.kind === 'count')
-            .flatMap((count) =>
-              left
-                .filter((tile) => tile.kind === 'deck' && isDivideMatch(count.value, tile.value, grid.target))
-                .map((deck) => [count.id, deck.id] as const),
-            )[0];
-          state.drop(pair[0], pair[1]);
-        } else {
-          jest.advanceTimersByTime(100);
-        }
-      }
-      return game().stars;
-    }
     case 'chipRush': {
       const game = useChipRushStore.getState;
       game().load(mapId, level);
@@ -138,6 +112,68 @@ const over = (status: string): boolean => status === 'levelComplete' || status =
 function playGamePerfectly(mapId: number, level: number, spec: GameLevel): number {
   let guard = 0;
   switch (spec.game) {
+    case 'betterShoe': {
+      const game = useBetterShoeStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && !state.result && state.round) {
+          state.pick(state.round.best);
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'countGrid':
+    case 'trayGrid': {
+      const game = useCountGridStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && state.board && !state.boardDone) {
+          state.board.cells.forEach((row, r) =>
+            row.forEach((cell, c) => {
+              if (cell.gap && !cell.filled && game().status === 'playing') {
+                game().place(r, c, cell.answer);
+              }
+            }),
+          );
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'dealItOut': {
+      const game = useDealItOutStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && !state.judging && state.puzzle) {
+          let rounds = 0;
+          while (game().dealRound() && rounds++ < 100) {
+            // One chip in every box until the pile can't go round.
+          }
+          game().lockIn();
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
     case 'chartFill': {
       const game = useChartFillStore.getState;
       game().load(mapId, level);

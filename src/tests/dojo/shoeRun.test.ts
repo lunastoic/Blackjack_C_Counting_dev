@@ -1,3 +1,4 @@
+import { hiLoValue } from '../../engine/cards/card';
 import { resolveRound } from '../../engine/blackjack/resolve';
 import { activeHand, startRound } from '../../engine/blackjack/round';
 import {
@@ -81,13 +82,31 @@ describe('beat the shoe — rules', () => {
 describe('beat the shoe — store', () => {
   it('every boss played perfectly earns three stars and records the run', () => {
     // Every played shoe: the table nights, and the two played bosses.
-    for (const [mapId, level] of [[1, 5], [2, 5], [2, 6], [3, 5], [4, 5], [5, 5], [6, 5], [6, 6]]) {
+    for (const [mapId, level] of [[1, 5], [2, 5], [2, 6], [3, 5], [3, 6], [4, 5], [5, 5], [6, 5], [6, 6]]) {
       playBossPerfectly(mapId, level);
       expect(boss().backedOff).toBe(false);
       expect(boss().score?.accuracy).toBe(1);
       expect(boss().stars).toBe(3);
       expect(boss().calls.length).toBeGreaterThan(0);
       expect(useDojoStore.getState().flashLevels[`${mapId}:${level}`]).toBe(3);
+    }
+  });
+
+  it('Europa’s tables are joined mid-shoe: cards already in the tray, and the count they left is told', () => {
+    for (const level of [5, 6]) {
+      boss().load(3, level);
+      boss().begin();
+      const { shoe, spec, verdict, runningCount } = boss();
+      const inPlay = boss().round ? 4 : 0;
+      const share = (shoe!.drawnCount - inPlay) / shoe!.cards.length;
+      expect(share).toBeGreaterThanOrEqual(spec!.joinDealt!.min - 0.02);
+      expect(share).toBeLessThanOrEqual(spec!.joinDealt!.max + 0.02);
+      expect(verdict?.text).toMatch(/^You sit down at running count /);
+      // The count on the table is the Hi-Lo sum of every card that has been seen.
+      const seen = shoe!.cards.slice(0, shoe!.drawnCount);
+      const hole = boss().round!.dealerHand.cards.filter((card) => card.visibility !== 'faceUp');
+      const sum = seen.reduce((total, card) => total + hiLoValue(card.rank), 0);
+      expect(runningCount).toBe(sum - hole.reduce((total, card) => total + hiLoValue(card.rank), 0));
     }
   });
 

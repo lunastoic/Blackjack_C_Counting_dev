@@ -50,6 +50,7 @@ import {
 } from '../../engine/dojo';
 import { seededRng } from '../../engine/shoe/rng';
 import { totalCards } from '../../engine/shoe/shoe';
+import { EUROPA_COUNT_ALONG, EUROPA_DECKS_LEFT, EUROPA_DIVISION_STAGES, EUROPA_LIVE_TRUE_COUNT } from './legacyLevels';
 
 const allSpecs = TRAINING_MAPS.flatMap((map) => map.levels.map((spec) => ({ map, spec })));
 
@@ -83,7 +84,8 @@ describe('training ladder — configuration', () => {
     // The bosses: Zero Hero, two played shoes, and three Count-Along tables in between.
     expect(trainingLevelSpec(1, 6)).toMatchObject({ mode: 'countStream', title: 'Zero Hero' });
     expect(trainingLevelSpec(2, 6)).toMatchObject({ mode: 'shoeRun', title: 'Clean Shoe', deckCount: 2 });
-    for (const [mapId, decks] of [[3, 4], [4, 6], [5, 8]] as const) {
+    expect(trainingLevelSpec(3, 6)).toMatchObject({ mode: 'shoeRun', title: 'Ice Table', deckCount: 6 });
+    for (const [mapId, decks] of [[4, 6], [5, 8]] as const) {
       expect(trainingLevelSpec(mapId, 6)).toMatchObject({
         mode: 'tableCount',
         title: 'Count-Along',
@@ -184,14 +186,16 @@ describe('training ladder — configuration', () => {
     // The Shoe Run stands in front of the boss as level 6A, with stars of its own.
     expect(gateLevels(2).map((spec) => [spec.level, spec.mode === 'game' && spec.game])).toEqual([[7, 'shoeCount']]);
     expect(gateLevels(1)).toEqual([]);
-    expect(trainingLevelsForMap(3).map((spec) => spec.mode)).toEqual([
-      'deckEstimate',
-      'divideMatch',
-      'trueCount',
-      'countStream',
-      'shoeRun',
-      'tableCount',
+    expect(trainingLevelsForMap(3).map((spec) => (spec.mode === 'game' ? spec.game : spec.title))).toEqual([
+      'betterShoe',
+      'dealItOut',
+      'countGrid',
+      'trayGrid',
+      'Table Night',
+      'Ice Table',
     ]);
+    // Europa's Shoe Run asks the true count at its check stops.
+    expect(gateLevels(3)).toMatchObject([{ game: 'shoeCount', deckCount: 4, checkAsks: ['runningCount', 'trueCount'] }]);
     expect(trainingLevelSpec(4, 1)).toMatchObject({ mode: 'betSize', title: 'Bet the Count', hideRampAfter: 10 });
     expect(trainingLevelSpec(4, 2).mode).toBe('chipRush');
     expect(trainingLevelSpec(4, 4)).toMatchObject({ mode: 'countStream', deckCount: 4, questions: ['betUnits'] });
@@ -213,7 +217,7 @@ describe('training ladder — configuration', () => {
     expect(trainingLevelSpec(6, 4)).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
   });
 
-  it('deck counts climb by map: 1, then 1→2, then 1→4, 2→6, and 4→8', () => {
+  it('deck counts climb by map: 1, then 1→2, then 4→6, 4→6, and 4→8', () => {
     const decksOf = (spec: TrainingLevelSpec): number[] => {
       if (spec.mode === 'deckEstimate') {
         return (spec.stages ?? [spec]).flatMap((stage) => stage.shoeSizes ?? spec.shoeSizes);
@@ -228,7 +232,7 @@ describe('training ladder — configuration', () => {
       return [Math.min(...decks), Math.max(...decks)];
     };
     expect(range(2)).toEqual([1, 2]);
-    expect(range(3)).toEqual([1, 4]);
+    expect(range(3)).toEqual([4, 6]);
     expect(range(4)).toEqual([4, 6]);
     expect(range(5)).toEqual([8, 8]);
     expect(range(6)).toEqual([4, 8]);
@@ -486,7 +490,7 @@ describe('training ladder — streak items', () => {
   });
 
   it('deck estimates match the cards remaining at the level precision', () => {
-    const staged = trainingLevelSpec(3, 1);
+    const staged = EUROPA_DECKS_LEFT;
     for (const streak of [0, 8, 16]) {
       const spec = stagedSpec(staged, streak);
       if (spec.mode !== 'deckEstimate') {
@@ -508,7 +512,7 @@ describe('training ladder — streak items', () => {
   });
 
   it('true-count items round down to whole numbers', () => {
-    const staged = trainingLevelSpec(3, 3);
+    const staged = EUROPA_DIVISION_STAGES;
     for (const spec of [0, 8, 16].map((streak) => stagedSpec(staged, streak))) {
       if (spec.mode !== 'trueCount') {
         throw new Error('expected true count');
@@ -543,7 +547,7 @@ describe('training ladder — streak items', () => {
 describe('training ladder — count streams', () => {
   // A plain one-deck stream with a final count, built off Europa's live true count.
   const fullDeck: CountStreamLevel = {
-    ...(trainingLevelSpec(3, 4) as CountStreamLevel),
+    ...EUROPA_LIVE_TRUE_COUNT,
     deckCount: 1,
     cardCount: 52,
     checkpoints: 5,
@@ -833,7 +837,7 @@ describe('training ladder — table scripts', () => {
 
   it('Count-Along asks every question as each hand clears, and insures on a dealer Ace', () => {
     for (const mapId of [3, 4, 5]) {
-      const spec = trainingLevelSpec(mapId, 6) as TableCountLevel;
+      const spec = mapId === 3 ? EUROPA_COUNT_ALONG : (trainingLevelSpec(mapId, 6) as TableCountLevel);
       for (let seed = 1; seed <= 6; seed++) {
         const script = buildTableScript(spec, seededRng(seed * mapId));
         const main = script.checkpoints.filter((checkpoint) => !checkpoint.bonus);

@@ -4,7 +4,6 @@ import { GameLevelScreen } from '../../../components/training/games/GameLevelScr
 import { BusyTableScreen } from '../../../components/training/BusyTableScreen';
 import { CancelGridScreen } from '../../../components/training/CancelGridScreen';
 import { ChipRushScreen } from '../../../components/training/ChipRushScreen';
-import { DivideMatchScreen } from '../../../components/training/DivideMatchScreen';
 import { FlipPointScreen } from '../../../components/training/FlipPointScreen';
 import { ShoeRunScreen } from '../../../components/training/ShoeRunScreen';
 import { TrainingLevelScreen } from '../../../components/training/TrainingLevelScreen';
@@ -52,9 +51,6 @@ export default function FlashLevelRoute() {
     return <CancelGridScreen mapId={mapId} level={level} />;
   }
   // The other mini-games: each is a board of its own, not a question stream.
-  if (mode === 'divideMatch') {
-    return <DivideMatchScreen mapId={mapId} level={level} />;
-  }
   if (mode === 'chipRush') {
     return <ChipRushScreen mapId={mapId} level={level} />;
   }

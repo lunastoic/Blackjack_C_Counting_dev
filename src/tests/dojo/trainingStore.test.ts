@@ -7,7 +7,6 @@ import {
   FLASH_LEVELS_PER_MAP,
   isMiniGame,
   isRoundsLevel,
-  trainingLevelSpec,
   meterDrainMs,
   SPEED_PROFILES,
   totalCheckpoints,
@@ -17,6 +16,7 @@ import { seededRng } from '../../engine/shoe/rng';
 import { createDefaultSave } from '../../persistence/defaults';
 import { __resetPersistenceForTests } from '../../persistence/hydrate';
 import { useShoeRunStore } from '../../stores/shoeRunStore';
+import { EUROPA_DECKS_LEFT, EUROPA_DIVISION_STAGES, EUROPA_LIVE_TRUE_COUNT } from './legacyLevels';
 import { playMiniGamePerfectly } from './miniGameHelpers';
 import { playBossPerfectly } from './shoeRunHelpers';
 import { playCancelGridPerfectly } from './cancelGridHelpers';
@@ -458,14 +458,14 @@ describe('training store — streak drills', () => {
   });
 
   it('deck estimation and true-count drills serve their own items', () => {
-    store().load(3, 1);
+    store().loadPractice(EUROPA_DECKS_LEFT);
     store().begin();
     expect(store().item?.kind).toBe('deckEstimate');
     answerCorrectly();
     expect(store().status).toBe('asking');
     expect(store().streak).toBe(1);
 
-    store().load(3, 3);
+    store().loadPractice(EUROPA_DIVISION_STAGES);
     store().begin();
     expect(store().item?.kind).toBe('trueCount');
     const item = store().item;
@@ -782,7 +782,7 @@ describe('training store — count streams', () => {
   it('a full deck ends with the final count question at 0', () => {
     // A practice stream: one deck, five checks and the final count.
     store().loadPractice({
-      ...(trainingLevelSpec(3, 4) as CountStreamLevel),
+      ...EUROPA_LIVE_TRUE_COUNT,
       deckCount: 1,
       cardCount: 52,
       checkpoints: 8,
@@ -825,7 +825,7 @@ describe('training store — count streams', () => {
   });
 
   it('paired checkpoints ask decks remaining, then the true count from the decks shown', () => {
-    store().load(3, 4);
+    store().loadPractice(EUROPA_LIVE_TRUE_COUNT);
     store().begin();
     advanceUntil('asking');
     const first = store().question!;
