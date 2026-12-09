@@ -53,6 +53,17 @@ export const INDEX_PLAYS: readonly IndexPlay[] = [
 /** The six worth learning first, insurance aside. */
 export const TOP_INDEX_PLAY_IDS: readonly string[] = ['16v10', '15v10', 'TTv5', 'TTv6', '10v10', '12v3'];
 
+/**
+ * The count plays the ladder teaches and its tables grade: with insurance,
+ * "the seven". 16 v 10 at 0, 12 v 3 at +2, 12 v 2 at +3, and 15 v 10,
+ * 10 v 10 and 10 v Ace at +4.
+ */
+export const COUNT_PLAY_IDS: readonly string[] = ['16v10', '12v3', '12v2', '15v10', '10v10', '10vA'];
+
+export const COUNT_PLAYS: readonly IndexPlay[] = COUNT_PLAY_IDS.map(
+  (id) => INDEX_PLAYS.find((play) => play.id === id)!,
+);
+
 /** Whether to take insurance at this true count. */
 export function shouldTakeInsurance(trueCount: number): boolean {
   return Math.floor(trueCount) >= INSURANCE_INDEX;

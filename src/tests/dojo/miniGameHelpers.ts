@@ -1,23 +1,25 @@
 import { betUnitsForTrueCount } from '../../engine/betting/betRamp';
 import { chipsForAmount } from '../../engine/dojo/makeBet';
+import { patchesMissing } from '../../engine/dojo/patchChart';
 import { rideCountLever } from '../../engine/dojo/rideCount';
 import {
   chipRushBet,
-  FLIP_MAX,
-  FLIP_MIN,
   GameLevel,
   isMiniGame,
   trainingLevelSpec,
 } from '../../engine/dojo';
 import { useBusyTableStore } from '../../stores/busyTableStore';
 import { frontCard, useChipRushStore } from '../../stores/chipRushStore';
-import { useFlipPointStore } from '../../stores/flipPointStore';
 import { useBetterShoeStore } from '../../stores/betterShoeStore';
 import { useCountGridStore } from '../../stores/countGridStore';
 import { useDealItOutStore } from '../../stores/dealItOutStore';
 import { useBuildRampStore } from '../../stores/buildRampStore';
 import { useMakeBetStore } from '../../stores/makeBetStore';
 import { useRideCountStore } from '../../stores/rideCountStore';
+import { usePatchChartStore } from '../../stores/patchChartStore';
+import { useInsureOrPassStore } from '../../stores/insureOrPassStore';
+import { useMatchSevenStore } from '../../stores/matchSevenStore';
+import { useChartOrChangeStore } from '../../stores/chartOrChangeStore';
 import { useChartFillStore } from '../../stores/chartFillStore';
 import { usePaintDoublesStore } from '../../stores/paintDoublesStore';
 import { usePullApartStore } from '../../stores/pullApartStore';
@@ -45,28 +47,6 @@ export function playMiniGamePerfectly(mapId: number, level: number): number {
           state.keepGoing();
         } else if (state.status === 'playing' && front) {
           state.bet(chipRushBet(front.trueCount));
-        } else {
-          jest.advanceTimersByTime(100);
-        }
-      }
-      return game().stars;
-    }
-    case 'flipPoint': {
-      const game = useFlipPointStore.getState;
-      game().load(mapId, level);
-      game().begin();
-      let guard = 0;
-      while (game().status !== 'levelComplete' && game().status !== 'failed' && guard++ < 2000) {
-        const state = game();
-        if (state.status === 'cleared') {
-          state.keepGoing();
-        } else if (state.status === 'sweeping') {
-          // Stop the slider on the index (a flip at the very end, just before it).
-          const index = state.item!.play.index;
-          const value = index >= FLIP_MAX ? index - 0.2 : index;
-          const target = ((value - FLIP_MIN) / (FLIP_MAX - FLIP_MIN)) * spec.sweepMs;
-          jest.advanceTimersByTime(Math.max(0, Math.round(target - (Date.now() - state.sweepStartedAt!))));
-          game().stop();
         } else {
           jest.advanceTimersByTime(100);
         }
@@ -241,6 +221,81 @@ function playGamePerfectly(mapId: number, level: number, spec: GameLevel): numbe
         }
         if (state.status === 'playing' && state.spec) {
           state.setLever(rideCountLever(state.trueCount, state.spec.walkAt));
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'patchChart': {
+      const game = usePatchChartStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && state.board && !state.boardDone) {
+          for (const spot of patchesMissing(state.board)) {
+            state.place(spot.row, spot.col, spot.patch);
+          }
+          game().done();
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'insureOrPass': {
+      const game = useInsureOrPassStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 8000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && !state.result && state.call) {
+          state.answer(state.call.answer);
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'matchSeven': {
+      const game = useMatchSevenStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        const tile =
+          state.status === 'playing' && !state.boardDone
+            ? state.tiles.find((entry) => !state.placed.includes(entry.id))
+            : undefined;
+        if (tile) {
+          state.place(tile.id, tile.answer);
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'chartOrChange': {
+      const game = useChartOrChangeStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 8000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && !state.judging && state.queue.length > 0) {
+          state.sort(state.queue[0].answer);
+          continue;
         }
         jest.advanceTimersByTime(100);
       }

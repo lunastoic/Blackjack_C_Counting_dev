@@ -379,20 +379,6 @@ export interface ChipRushLevel extends LevelBase {
   readonly strikes: number;
 }
 
-/** Flip Point: one hand, a count slider sweeping −5 → +5; stop where the best move changes. */
-export interface FlipPointLevel extends LevelBase {
-  readonly mode: 'flipPoint';
-  readonly sets: number;
-  readonly handsPerSet: number;
-  /** Which index plays come up. */
-  readonly plays: 'top' | 'all';
-  /** One sweep from −5 to +5 (ms). */
-  readonly sweepMs: number;
-  /** How far from the index a stop still counts (true-count points). */
-  readonly tolerance: number;
-  readonly strikes: number;
-}
-
 /** Busy Table: a whole table flashes, flips face down, and the player types its count. */
 export interface BusyTableLevel extends LevelBase {
   readonly mode: 'busyTable';
@@ -559,7 +545,6 @@ export type TrainingLevelSpec =
   | CancelGridLevel
   | StrategyLevel
   | ChipRushLevel
-  | FlipPointLevel
   | BusyTableLevel
   | DeckEstimateLevel
   | TrueCountLevel
@@ -632,7 +617,6 @@ export function isRoundsLevel(spec: TrainingLevelSpec): spec is CountStreamLevel
 export const MINI_GAME_MODES = [
   'cancelGrid',
   'chipRush',
-  'flipPoint',
   'busyTable',
   'game',
 ] as const;
@@ -1222,71 +1206,89 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
     theme: 'Playing the Count',
     levels: [
       {
-        mode: 'indexPlay',
+        mode: 'game',
+        game: 'insureOrPass',
         level: 1,
-        title: 'Insurance Call',
+        title: 'Insure or Pass',
         brief:
-          'The dealer shows an Ace and the true count is shown. Take insurance only at +3 or higher. Two strikes.',
+          'The dealer shows an Ace and the true count is on the felt. Push your chip onto the insurance line to take it, or flick it away to pass. Insure at +3 or higher, never below.',
+        mission: ['The dealer shows an Ace', 'Insure at +3 or higher only', 'Get 15 calls right'],
+        tag: 'INSURE?',
         speed: 'normal',
-        plays: 'insurance',
-        showTrueCount: true,
-        streakTarget: 21,
+        perStage: 15,
+        deckCount: 6,
+        stages: [{ showTrue: true }, { showTrue: false }, { showTrue: true, answerMs: 2000 }],
         strikes: 2,
+        unit: 'CALLS',
       },
       {
-        mode: 'flipPoint',
+        mode: 'game',
+        game: 'matchSeven',
         level: 2,
-        title: 'Flip Point',
+        title: 'Match the Seven',
         brief:
-          'One hand and a count slider sweeping from −5 to +5. Tap STOP where the best move changes. Within half a point is right. A star per set of five hands.',
+          'Seven hand tiles and a count line from 0 to +4. Drag each hand onto the true count where its play changes. Right ones lock in green.',
+        mission: ['Drag each hand to its count', 'Place all 7', 'No clock'],
+        tag: '16 v 10',
         speed: 'normal',
-        sets: 3,
-        handsPerSet: 5,
-        plays: 'top',
-        sweepMs: 6000,
-        tolerance: 0.5,
+        stages: [{ labels: true }, { labels: false }, { labels: false, clockMs: 45000 }],
         strikes: 2,
+        unit: 'PLACED',
       },
       {
-        mode: 'indexPlay',
+        mode: 'game',
+        game: 'patchChart',
         level: 3,
-        title: 'Play Change Stages',
+        title: 'Patch the Chart',
         brief:
-          'The top plays first, then all of them, then mixed in with normal hands — so you learn when NOT to change. Eight right per stage for a star.',
+          'The chart you already know, and a true count at the top. Drag S and D patches onto the few boxes that change at that count. Leave the rest alone.',
+        mission: ['Patch only the plays that change', 'Finish 5 boards', 'Only 2 strikes'],
+        tag: '12 v 3',
         speed: 'normal',
-        plays: 'top',
-        showTrueCount: true,
-        stageLength: 8,
-        stages: [{ plays: 'top' }, { plays: 'all' }, { plays: 'mixed' }],
-        streakTarget: 16,
+        deckCount: 6,
+        boardsPerStage: 5,
+        stageCount: 3,
         strikes: 2,
+        unit: 'BOARDS',
       },
       {
-        mode: 'indexPlay',
+        mode: 'game',
+        game: 'chartOrChange',
         level: 4,
-        title: 'Change or Not',
+        title: 'Chart or Change',
         brief:
-          'A fast stream of hands, each with its count. About one in three is a special play; the rest follow the normal chart. Two strikes.',
-        speed: 'fast',
-        plays: 'mixed',
-        showTrueCount: true,
-        streakTarget: 14,
+          'Hands slide down, each with a true count on it. Drag the hand into CHART PLAY if you play it as normal, or CHANGE IT if the count is high enough to switch.',
+        mission: ['Chart play, or change it?', 'Sort 12 hands', 'Only 2 strikes'],
+        tag: 'CHANGE?',
+        speed: 'normal',
+        deckCount: 6,
+        perStage: 12,
+        changeShare: 1 / 3,
+        stages: [
+          { showTrue: true, answerMs: 9000, plainHands: false },
+          { showTrue: false, answerMs: 12000, plainHands: false },
+          { showTrue: true, answerMs: 6000, plainHands: true },
+        ],
         strikes: 2,
+        unit: 'SORTED',
       },
       {
         mode: 'shoeRun',
         level: 5,
         title: 'Table Night',
         brief:
-          'Fifteen hands at the eight-deck table. Insurance, special plays, bets and your count are all graded. 85% clears.',
+          'Fifteen hands at a two-deck table. No count is shown: you keep it, change the play when it is high enough, and leave the table at −2 or lower. Insurance is offered on a dealer Ace, and a count check comes every third hand. 85% clears.',
+        mission: ['Play 15 hands, no count shown', 'Change the play when the count says so', 'Get 85% right'],
+        tag: 'COUNT?',
         speed: 'normal',
-        deckCount: 8,
+        deckCount: 2,
         hands: 15,
-        betting: true,
+        betting: false,
+        walk: true,
         heat: false,
         insurance: true,
         indexPlays: true,
-        checks: ['trueCount'],
+        checks: RC,
         checkEvery: 3,
         answerInput: 'entry',
         gradeMoves: true,
@@ -1294,26 +1296,48 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         perfectAccuracy: 1,
       },
       {
-        mode: 'tableCount',
+        mode: 'shoeRun',
         level: 6,
-        title: 'Count-Along',
+        title: 'Titan Table',
         brief:
-          'Boss. Three players at an eight-deck table on autoplay. Before each hand: the true count, then your bet. When the dealer shows an Ace, call insurance too. 85% clears.',
-        speed: 'fast',
-        deckCount: 8,
-        seats: 3,
-        play: 'strategy',
-        cardBudget: 8 * 52,
-        checkpoints: 20,
-        questions: ['trueCount', 'betUnits'],
-        questionOrder: 'paired',
-        pass: { minCorrect: 17, maxRunningCountMisses: 3 },
+          'Boss. Twenty hands at a six-deck table with nothing shown. Bets, moves, count plays and insurance are all graded, with a count check every third hand. 85% clears.',
+        mission: ['Count a 6-deck shoe that deals itself', 'Then play with nothing shown', 'Get 85% right'],
+        tag: '6 DECKS',
+        speed: 'normal',
+        deckCount: 6,
+        hands: 20,
+        joinDealt: { min: 0.15, max: 0.3 },
+        betting: true,
+        heat: false,
+        insurance: true,
+        indexPlays: true,
+        checks: RC,
+        checkEvery: 3,
         answerInput: 'entry',
-        showDeckScale: false,
-        distractions: false,
-        exam: false,
-        perHand: true,
-        insuranceOnAce: true,
+        gradeMoves: true,
+        clearAccuracy: 0.85,
+        perfectAccuracy: 0.95,
+      },
+    ],
+    gates: [
+      {
+        mode: 'game',
+        game: 'shoeCount',
+        level: 7,
+        title: 'Shoe Run',
+        brief:
+          'A six-deck table with three seats that deals and plays itself. The two check stops ask for the running count, then the true count. The final stop asks only for the running count.',
+        mission: ['Count a 6-deck shoe that deals itself', 'Then play with nothing shown', 'Get 85% right'],
+        tag: '6 DECKS',
+        speed: 'fast',
+        deckCount: 6,
+        seats: 3,
+        checks: 2,
+        checkZone: { min: 0.25, max: 0.75 },
+        checkAsks: ['runningCount', 'trueCount'],
+        finalZone: { min: 0.85, max: 0.9 },
+        strikes: 0,
+        unit: 'STOPS',
       },
     ],
   },

@@ -3,7 +3,7 @@ import { PlayerAction } from '../blackjack/rules';
 import { RoundResolution } from '../blackjack/resolve';
 import { Card, Rank } from '../cards/card';
 import { settleRound } from '../payouts/payouts';
-import { indexAction, indexPlayFor, shouldTakeInsurance } from '../strategy/indexPlays';
+import { indexAction, COUNT_PLAYS, indexPlayFor, shouldTakeInsurance } from '../strategy/indexPlays';
 import { ActionAvailability } from '../strategy/types';
 import { ShoeRunLevel, STAR_COUNT, decksRemainingEstimate, trueCountFromDecks } from './training';
 
@@ -56,7 +56,8 @@ export function expectedIndexPlay(
   cardsRemaining: number,
   availability: ActionAvailability,
 ): PlayerAction | null {
-  const play = indexPlayFor(cards, dealerUp);
+  // Tables grade only the count plays the ladder teaches.
+  const play = indexPlayFor(cards, dealerUp, COUNT_PLAYS);
   if (!play) {
     return null;
   }

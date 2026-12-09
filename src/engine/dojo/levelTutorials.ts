@@ -139,28 +139,28 @@ const LEVEL_TUTORIALS: Readonly<Record<string, readonly TutorialSlide[]>> = {
   // Map 5 — Titan: playing the count
   // -------------------------------------------------------------------------
   '5:1': slides(
-    ['Insurance', 'When the dealer shows an Ace you may insure. It is usually a bad bet.'],
-    ['Take it at +3', 'Only take insurance when the true count is +3 or higher.'],
+    ['Insurance', 'The dealer shows an Ace. Insure only when the true count is +3 or higher.'],
+    ['Push or flick', 'Push your chip onto the line to insure. Flick it away to pass.'],
   ),
   '5:2': slides(
-    ['Find the flip', 'A few hands change their best move when the count climbs.'],
-    ['Stop the slider', 'Tap STOP where the move changes — 0 for 16 vs 10. Within half a point is right.'],
+    ['The seven numbers', 'Seven plays change with the count. Each has one number to remember.'],
+    ['Match them', 'Drag each hand onto the true count where its play changes.'],
   ),
   '5:3': slides(
-    ['When the chart is wrong', 'The top plays first, then all of them.'],
-    ['When NOT to change', 'Last stage, normal hands mix in. Most hands still follow the chart.'],
+    ['Patches, not a new chart', 'A true count sits on top of the chart you know. Only a few boxes change.'],
+    ['Patch what changes', 'Drag S and D onto the boxes that change at that count. Leave the rest alone.'],
   ),
   '5:4': slides(
-    ['Change or not', 'A fast stream of hands, each with its count.'],
-    ['One in three', 'About one hand in three is a count play. The rest follow the chart. Two strikes.'],
+    ['Chart or change?', 'Each hand comes with a count. Has the count reached that hand’s number?'],
+    ['Two bins', 'Chart Play if not, Change It if so. Most hands stay on the chart.'],
   ),
   '5:5': slides(
-    ['Table night, all in', 'Fifteen hands at an eight-deck table.'],
-    ['Everything graded', 'Insurance, count plays, bets and your count. 85% clears.'],
+    ['Table night, no count shown', 'Fifteen hands at a two-deck table. You keep the count yourself.'],
+    ['Change, insure, or leave', 'Play the count plays, insure at +3, and leave the table at −2 or lower.'],
   ),
   '5:6': slides(
-    ['Boss: count along', 'Three players on autoplay at an eight-deck table.'],
-    ['Calls per hand', 'True count, then your bet — and insurance when the dealer shows an Ace.'],
+    ['Boss: the Titan table', 'Twenty hands at a six-deck table with nothing shown.'],
+    ['Everything graded', 'Bets, moves, count plays and insurance, with a count check every third hand.'],
   ),
 
   // -------------------------------------------------------------------------

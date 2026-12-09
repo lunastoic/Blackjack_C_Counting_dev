@@ -177,7 +177,64 @@ export interface RideCountLevel extends GameBase {
   readonly stepMs: readonly number[];
 }
 
+/**
+ * Insure or Pass: the dealer shows an Ace. Push the chip onto the insurance
+ * line at a true count of +3 or higher, flick it away below that.
+ */
+export interface InsureOrPassLevel extends GameBase {
+  readonly game: 'insureOrPass';
+  readonly perStage: number;
+  readonly deckCount: DeckCount;
+  /** One per star: whether the true count is given (else running count and decks left), and the clock. */
+  readonly stages: readonly { readonly showTrue: boolean; readonly answerMs?: number }[];
+}
+
+/**
+ * Match the Seven: seven hand tiles and a count line from 0 to +4. Drop each
+ * hand on the true count where its play changes.
+ */
+export interface MatchSevenLevel extends GameBase {
+  readonly game: 'matchSeven';
+  /** One board per star: whether tiles carry their play label, and a clock for the whole board. */
+  readonly stages: readonly { readonly labels: boolean; readonly clockMs?: number }[];
+}
+
+/**
+ * Patch the Chart: the chart you know with a true count on top. Drop S and D
+ * patches on the few boxes that change at that count; leave the rest alone.
+ */
+export interface PatchChartLevel extends GameBase {
+  readonly game: 'patchChart';
+  readonly deckCount: DeckCount;
+  readonly boardsPerStage: number;
+  /** Stars (stages) in the run. */
+  readonly stageCount: number;
+}
+
+/**
+ * Chart or Change: hands slide down, each with a count. Drop it in CHART
+ * PLAY if it plays as normal, or CHANGE IT if the count has reached its number.
+ */
+export interface ChartOrChangeLevel extends GameBase {
+  readonly game: 'chartOrChange';
+  readonly deckCount: DeckCount;
+  readonly perStage: number;
+  /** Share of hands whose play changes. */
+  readonly changeShare: number;
+  readonly stages: readonly {
+    /** The true count is printed on the hand (else running count and a tray). */
+    readonly showTrue: boolean;
+    readonly answerMs: number;
+    /** Hands that are not count plays at all are mixed in. */
+    readonly plainHands: boolean;
+  }[];
+}
+
 export type GameLevel =
+  | InsureOrPassLevel
+  | MatchSevenLevel
+  | PatchChartLevel
+  | ChartOrChangeLevel
   | BetterShoeLevel
   | BuildRampLevel
   | MakeBetLevel
@@ -195,6 +252,11 @@ export type GameName = GameLevel['game'];
 /** Stages (one per star) a game runs through. */
 export function gameStageCount(spec: GameLevel): number {
   switch (spec.game) {
+    case 'patchChart':
+      return spec.stageCount;
+    case 'insureOrPass':
+    case 'matchSeven':
+    case 'chartOrChange':
     case 'buildRamp':
     case 'makeBet':
     case 'betterShoe':

@@ -2,12 +2,13 @@ import type {
   BetSizeLevel,
   CountStreamLevel,
   DeckEstimateLevel,
+  IndexPlayLevel,
   TableCountLevel,
   TrueCountLevel,
 } from '../../engine/dojo';
 
 /**
- * Levels retired from the ladder when Europa Ice and Ganymede were rebuilt
+ * Levels retired from the ladder when Europa Ice, Ganymede and Titan were rebuilt
  * on their new games. The drills behind them are still in the engine, so their tests keep
  * these as fixtures.
  */
@@ -147,4 +148,68 @@ export const GANYMEDE_COUNT_THEN_BET: CountStreamLevel = {
   answerInput: 'entry',
   showDeckScale: false,
   timed: true,
+};
+
+export const TITAN_INSURANCE_CALL: IndexPlayLevel = {
+  mode: 'indexPlay',
+  level: 1,
+  title: 'Insurance Call',
+  brief:
+    'The dealer shows an Ace and the true count is shown. Take insurance only at +3 or higher. Two strikes.',
+  speed: 'normal',
+  plays: 'insurance',
+  showTrueCount: true,
+  streakTarget: 21,
+  strikes: 2,
+};
+
+export const TITAN_PLAY_CHANGE_STAGES: IndexPlayLevel = {
+  mode: 'indexPlay',
+  level: 3,
+  title: 'Play Change Stages',
+  brief:
+    'The top plays first, then all of them, then mixed in with normal hands — so you learn when NOT to change. Eight right per stage for a star.',
+  speed: 'normal',
+  plays: 'top',
+  showTrueCount: true,
+  stageLength: 8,
+  stages: [{ plays: 'top' }, { plays: 'all' }, { plays: 'mixed' }],
+  streakTarget: 16,
+  strikes: 2,
+};
+
+export const TITAN_CHANGE_OR_NOT: IndexPlayLevel = {
+  mode: 'indexPlay',
+  level: 4,
+  title: 'Change or Not',
+  brief:
+    'A fast stream of hands, each with its count. About one in three is a special play; the rest follow the normal chart. Two strikes.',
+  speed: 'fast',
+  plays: 'mixed',
+  showTrueCount: true,
+  streakTarget: 14,
+  strikes: 2,
+};
+
+export const TITAN_COUNT_ALONG: TableCountLevel = {
+  mode: 'tableCount',
+  level: 6,
+  title: 'Count-Along',
+  brief:
+    'Boss. Three players at an eight-deck table on autoplay. Before each hand: the true count, then your bet. When the dealer shows an Ace, call insurance too. 85% clears.',
+  speed: 'fast',
+  deckCount: 8,
+  seats: 3,
+  play: 'strategy',
+  cardBudget: 8 * 52,
+  checkpoints: 20,
+  questions: ['trueCount', 'betUnits'],
+  questionOrder: 'paired',
+  pass: { minCorrect: 17, maxRunningCountMisses: 3 },
+  answerInput: 'entry',
+  showDeckScale: false,
+  distractions: false,
+  exam: false,
+  perHand: true,
+  insuranceOnAce: true,
 };

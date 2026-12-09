@@ -83,7 +83,7 @@ describe('beat the shoe — rules', () => {
 describe('beat the shoe — store', () => {
   it('every boss played perfectly earns three stars and records the run', () => {
     // Every played shoe: the table nights, and the two played bosses.
-    for (const [mapId, level] of [[1, 5], [2, 5], [2, 6], [3, 5], [3, 6], [4, 5], [5, 5], [6, 5], [6, 6]]) {
+    for (const [mapId, level] of [[1, 5], [2, 5], [2, 6], [3, 5], [3, 6], [4, 5], [5, 5], [5, 6], [6, 5], [6, 6]]) {
       playBossPerfectly(mapId, level);
       expect(boss().backedOff).toBe(false);
       expect(boss().score?.accuracy).toBe(1);
@@ -132,6 +132,18 @@ describe('beat the shoe — store', () => {
     boss().placeBet(1);
     expect(boss().calls[2]).toEqual({ kind: 'bet', right: false });
     expect(boss().verdict?.text).toMatch(/walk away/);
+    expect(boss().status).not.toBe('bet');
+  });
+
+  it('Titan’s table night has no bets: you only choose to stay or leave before each hand', () => {
+    boss().load(5, 5);
+    boss().begin();
+    expect(boss().spec).toMatchObject({ walk: true, betting: false, indexPlays: true, insurance: true });
+    expect(boss().status).toBe('bet');
+    // Staying at a playable count is not graded.
+    boss().placeBet(1);
+    expect(boss().calls).toEqual([]);
+    expect(boss().units).toBe(1);
     expect(boss().status).not.toBe('bet');
   });
 

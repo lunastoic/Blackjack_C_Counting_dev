@@ -21,6 +21,7 @@ import {
   EUROPA_DIVISION_STAGES,
   EUROPA_LIVE_TRUE_COUNT,
   GANYMEDE_BET_THE_COUNT,
+  TITAN_COUNT_ALONG,
 } from './legacyLevels';
 import { playMiniGamePerfectly } from './miniGameHelpers';
 import { playBossPerfectly } from './shoeRunHelpers';
@@ -1017,7 +1018,7 @@ describe('training store — live tables', () => {
   it('the full shoe test tallies accuracy per question kind and fails early when out of reach', () => {
     // Titan's Count-Along: twenty hands, seventeen needed. A bonus insurance call is answered
     // right and never moves the pass rule.
-    store().load(5, 6);
+    store().loadPractice(TITAN_COUNT_ALONG);
     store().begin();
     let misses = 0;
     while (store().status !== 'failed' && misses < 6) {

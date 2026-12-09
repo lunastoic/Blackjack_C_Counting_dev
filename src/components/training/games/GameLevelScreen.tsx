@@ -4,10 +4,14 @@ import { GameName, trainingLevelSpec } from '../../../engine/dojo';
 import { BetterShoeScreen } from './BetterShoeScreen';
 import { BuildRampScreen } from './BuildRampScreen';
 import { ChartFillScreen } from './ChartFillScreen';
+import { ChartOrChangeScreen } from './ChartOrChangeScreen';
 import { CountGridScreen } from './CountGridScreen';
 import { DealItOutScreen } from './DealItOutScreen';
+import { InsureOrPassScreen } from './InsureOrPassScreen';
 import { MakeBetScreen } from './MakeBetScreen';
+import { MatchSevenScreen } from './MatchSevenScreen';
 import { PaintDoublesScreen } from './PaintDoublesScreen';
+import { PatchChartScreen } from './PatchChartScreen';
 import { PullApartScreen } from './PullApartScreen';
 import { RideCountScreen } from './RideCountScreen';
 import { ShoeCountScreen } from './ShoeCountScreen';
@@ -23,11 +27,15 @@ const GAME_SCREENS: Partial<Record<GameName, React.ComponentType<GameScreenProps
   betterShoe: BetterShoeScreen,
   buildRamp: BuildRampScreen,
   chartFill: ChartFillScreen,
+  chartOrChange: ChartOrChangeScreen,
   countGrid: CountGridScreen,
   dealItOut: DealItOutScreen,
   trayGrid: CountGridScreen,
+  insureOrPass: InsureOrPassScreen,
   makeBet: MakeBetScreen,
+  matchSeven: MatchSevenScreen,
   paintDoubles: PaintDoublesScreen,
+  patchChart: PatchChartScreen,
   pullApart: PullApartScreen,
   rideCount: RideCountScreen,
   shoeCount: ShoeCountScreen,

@@ -58,6 +58,7 @@ import {
   GANYMEDE_BET_THE_COUNT,
   GANYMEDE_COUNT_THEN_BET,
   GANYMEDE_RAMP_STAGES,
+  TITAN_COUNT_ALONG,
 } from './legacyLevels';
 
 const allSpecs = TRAINING_MAPS.flatMap((map) => map.levels.map((spec) => ({ map, spec })));
@@ -93,14 +94,13 @@ describe('training ladder — configuration', () => {
     expect(trainingLevelSpec(1, 6)).toMatchObject({ mode: 'countStream', title: 'Zero Hero' });
     expect(trainingLevelSpec(2, 6)).toMatchObject({ mode: 'shoeRun', title: 'Clean Shoe', deckCount: 2 });
     expect(trainingLevelSpec(3, 6)).toMatchObject({ mode: 'shoeRun', title: 'Ice Table', deckCount: 6 });
-    for (const [mapId, decks, title] of [[4, 6, 'High Roller'], [5, 8, 'Count-Along']] as const) {
-      expect(trainingLevelSpec(mapId, 6)).toMatchObject({
-        mode: 'tableCount',
-        title,
-        deckCount: decks,
-        perHand: true,
-      });
-    }
+    expect(trainingLevelSpec(4, 6)).toMatchObject({
+      mode: 'tableCount',
+      title: 'High Roller',
+      deckCount: 6,
+      perHand: true,
+    });
+    expect(trainingLevelSpec(5, 6)).toMatchObject({ mode: 'shoeRun', title: 'Titan Table', deckCount: 6 });
     expect(trainingLevelSpec(6, 6)).toMatchObject({ mode: 'shoeRun', title: 'Beat the Casino' });
     expect(() => trainingLevelSpec(7, 1)).toThrow(RangeError);
     expect(() => trainingLevelSpec(1, 7)).toThrow(RangeError);
@@ -216,25 +216,27 @@ describe('training ladder — configuration', () => {
     // Ganymede's tables let you walk: the Shoe Run asks the bet, and Table Night grades it.
     expect(gateLevels(4)).toMatchObject([{ game: 'shoeCount', checkAsks: ['runningCount', 'betUnits'], walk: true }]);
     expect(trainingLevelSpec(4, 5)).toMatchObject({ mode: 'shoeRun', deckCount: 2, betting: true, walk: true });
-    expect(trainingLevelSpec(5, 1)).toMatchObject({ mode: 'indexPlay', plays: 'insurance' });
-    expect(trainingLevelSpec(5, 2).mode).toBe('flipPoint');
-    expect(trainingLevelSpec(5, 4)).toMatchObject({ mode: 'indexPlay', plays: 'mixed' });
-    // The later Count-Alongs ask for the bet; Titan's adds insurance on a dealer Ace.
-    for (const mapId of [4, 5]) {
-      const boss = trainingLevelSpec(mapId, 6);
-      if (boss.mode !== 'tableCount') {
-        throw new Error('expected a Count-Along');
-      }
-      expect(boss.questions).toContain('betUnits');
-      expect(boss.play).toBe('strategy');
-    }
-    expect(trainingLevelSpec(5, 6)).toMatchObject({ insuranceOnAce: true });
+    expect(trainingLevelsForMap(5).map((spec) => (spec.mode === 'game' ? spec.game : spec.title))).toEqual([
+      'insureOrPass',
+      'matchSeven',
+      'patchChart',
+      'chartOrChange',
+      'Table Night',
+      'Titan Table',
+    ]);
+    // Titan's tables play the count: index plays and insurance graded, and you can leave.
+    expect(trainingLevelSpec(5, 5)).toMatchObject({ indexPlays: true, insurance: true, walk: true, betting: false });
+    expect(trainingLevelSpec(5, 6)).toMatchObject({ indexPlays: true, insurance: true, betting: true });
+    expect(gateLevels(5)).toMatchObject([{ game: 'shoeCount', deckCount: 6 }]);
+    // Ganymede's boss asks only for the bet.
+    expect(trainingLevelSpec(4, 6)).toMatchObject({ questions: ['betUnits'], play: 'strategy' });
+    expect(TITAN_COUNT_ALONG).toMatchObject({ insuranceOnAce: true });
     expect(trainingLevelSpec(6, 2).mode).toBe('busyTable');
     expect(trainingLevelSpec(6, 3)).toMatchObject({ mode: 'tableCount', stagedDistractions: true });
     expect(trainingLevelSpec(6, 4)).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
   });
 
-  it('deck counts climb by map: 1, then 1→2, then 4→6, 2→6, and 4→8', () => {
+  it('deck counts climb by map: 1, then 1→2, then 4→6, 2→6, 2→6, and 4→8', () => {
     const decksOf = (spec: TrainingLevelSpec): number[] => {
       if (spec.mode === 'deckEstimate') {
         return (spec.stages ?? [spec]).flatMap((stage) => stage.shoeSizes ?? spec.shoeSizes);
@@ -251,7 +253,7 @@ describe('training ladder — configuration', () => {
     expect(range(2)).toEqual([1, 2]);
     expect(range(3)).toEqual([4, 6]);
     expect(range(4)).toEqual([2, 6]);
-    expect(range(5)).toEqual([8, 8]);
+    expect(range(5)).toEqual([2, 6]);
     expect(range(6)).toEqual([4, 8]);
   });
 
@@ -855,7 +857,12 @@ describe('training ladder — table scripts', () => {
 
   it('Count-Along asks every question as each hand clears, and insures on a dealer Ace', () => {
     for (const mapId of [3, 4, 5]) {
-      const spec = mapId === 3 ? EUROPA_COUNT_ALONG : (trainingLevelSpec(mapId, 6) as TableCountLevel);
+      const spec =
+        mapId === 3
+          ? EUROPA_COUNT_ALONG
+          : mapId === 5
+            ? TITAN_COUNT_ALONG
+            : (trainingLevelSpec(mapId, 6) as TableCountLevel);
       for (let seed = 1; seed <= 6; seed++) {
         const script = buildTableScript(spec, seededRng(seed * mapId));
         const main = script.checkpoints.filter((checkpoint) => !checkpoint.bonus);
@@ -876,7 +883,7 @@ describe('training ladder — table scripts', () => {
       }
     }
     // Over a few shoes, Titan's boss does meet a dealer Ace.
-    const titan = trainingLevelSpec(5, 6) as TableCountLevel;
+    const titan = TITAN_COUNT_ALONG;
     const bonuses = [1, 2, 3, 4, 5, 6, 7, 8].reduce(
       (sum, seed) => sum + buildTableScript(titan, seededRng(seed)).checkpoints.filter((c) => c.bonus).length,
       0,

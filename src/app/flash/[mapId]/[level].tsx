@@ -4,7 +4,6 @@ import { GameLevelScreen } from '../../../components/training/games/GameLevelScr
 import { BusyTableScreen } from '../../../components/training/BusyTableScreen';
 import { CancelGridScreen } from '../../../components/training/CancelGridScreen';
 import { ChipRushScreen } from '../../../components/training/ChipRushScreen';
-import { FlipPointScreen } from '../../../components/training/FlipPointScreen';
 import { ShoeRunScreen } from '../../../components/training/ShoeRunScreen';
 import { TrainingLevelScreen } from '../../../components/training/TrainingLevelScreen';
 import { FLASH_LEVELS_PER_MAP, isFlashLevel, isGateLevel, pendingGate, trainingLevelSpec } from '../../../engine/dojo';
@@ -53,9 +52,6 @@ export default function FlashLevelRoute() {
   // The other mini-games: each is a board of its own, not a question stream.
   if (mode === 'chipRush') {
     return <ChipRushScreen mapId={mapId} level={level} />;
-  }
-  if (mode === 'flipPoint') {
-    return <FlipPointScreen mapId={mapId} level={level} />;
   }
   if (mode === 'busyTable') {
     return <BusyTableScreen mapId={mapId} level={level} />;

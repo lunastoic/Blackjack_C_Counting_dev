@@ -362,7 +362,8 @@ export const useShoeRunStore = create<ShoeRunState>()((set, get) => {
     if (!spec) {
       return;
     }
-    if (spec.betting) {
+    // A table you can leave stops before every hand, even when bets are not sized.
+    if (spec.betting || spec.walk) {
       set({ status: 'bet', question: null });
       return;
     }
@@ -552,9 +553,14 @@ export const useShoeRunStore = create<ShoeRunState>()((set, get) => {
         }
         if (walkNow) {
           record(false, 'bet', `True count ${formatSigned(trueNow)} — walk away at −2 or lower`);
-          deal(Math.max(1, Math.min(BET_SPREAD_MAX, Math.round(requested))));
+          deal(spec.betting ? Math.max(1, Math.min(BET_SPREAD_MAX, Math.round(requested))) : 1);
           return;
         }
+      }
+      if (!spec.betting) {
+        // Staying at a table that is fine to play: nothing to grade, one unit a hand.
+        deal(1);
+        return;
       }
       const units = Math.max(1, Math.min(BET_SPREAD_MAX, Math.round(requested)));
       const ramp = expectedBetUnits(runningCount, remaining());

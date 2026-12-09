@@ -217,6 +217,23 @@ export function ShoeRunScreen({ mapId, level, daily = false, drill }: ShoeRunScr
         );
       }
       case 'bet':
+        if (spec && !spec.betting) {
+          return (
+            <View style={styles.section}>
+              <Text style={styles.prompt}>STAY OR LEAVE?</Text>
+              <Text style={styles.sub}>Leave the table at a true count of −2 or lower</Text>
+              <View style={styles.row}>
+                <ArcadeButton label="Deal me in" variant="green" onPress={() => state.placeBet(1)} style={styles.grow} />
+                <ArcadeButton
+                  label="Leave table"
+                  variant="neutral"
+                  onPress={() => state.placeBet(0)}
+                  style={styles.grow}
+                />
+              </View>
+            </View>
+          );
+        }
         return (
           <View style={styles.section}>
             <Text style={styles.prompt}>SIZE YOUR BET</Text>

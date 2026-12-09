@@ -96,7 +96,6 @@ function streakUnit(spec: TrainingLevelSpec): string {
     case 'chipRush':
     case 'busyTable':
       return spec.mode === 'busyTable' ? 'stages' : 'waves';
-    case 'flipPoint':
       return 'sets';
   }
   if (isRoundsLevel(spec)) {
