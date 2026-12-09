@@ -1,5 +1,6 @@
 import { requirementTiles, shoeRunStarLabels, starUnit } from '../../components/training/copy';
 import { ShoeRunLevel, trainingLevelSpec } from '../../engine/dojo';
+import { KEPLER_CASINO_SPEED } from './legacyLevels';
 
 const bare = (spec: Parameters<typeof requirementTiles>[0]) =>
   requirementTiles(spec).tiles.map((tile) => (tile.icon ? `[${tile.icon}] ${tile.label}` : `${tile.value} ${tile.label}`));
@@ -31,7 +32,7 @@ describe('requirementTiles', () => {
   });
 
   it('Casino Speed: a single strike', () => {
-    expect(bare(trainingLevelSpec(6, 1))).toEqual(['1 strike']);
+    expect(bare(KEPLER_CASINO_SPEED)).toEqual(['1 strike']);
   });
 
   it('Count-Along at Ganymede: the table and its players', () => {
@@ -44,7 +45,7 @@ describe('requirementTiles', () => {
 
   it('Beat the Casino: the pit boss, and the back-off in the note', () => {
     const spec = trainingLevelSpec(6, 6);
-    expect(bare(spec)).toEqual(['60 hands', '8 decks', '[flame] pit boss watches']);
+    expect(bare(spec)).toEqual(['30 hands', '8 decks', '[flame] pit boss watches']);
     expect(requirementTiles(spec).note).toBe(
       'Graded: counts, bets, insurance, index plays · ramp too fast and the pit boss backs you off',
     );

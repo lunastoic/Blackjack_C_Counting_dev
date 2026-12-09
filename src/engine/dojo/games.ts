@@ -230,7 +230,80 @@ export interface ChartOrChangeLevel extends GameBase {
   }[];
 }
 
+/**
+ * Speed Deck: one deck flipped a card at a time with a few held back. Set
+ * the final count on the reel; the stopwatch decides the stars.
+ */
+export interface SpeedDeckLevel extends GameBase {
+  readonly game: 'speedDeck';
+  /** Fresh decks in the run. The best round sets the stars. */
+  readonly rounds: number;
+  /** Cards held back, so the deck does not have to end on 0. */
+  readonly heldBack: number;
+  /** A right count inside these many seconds earns 1, 2 and 3 stars. */
+  readonly starSeconds: readonly [number, number, number];
+}
+
+/**
+ * Zero Hunt: a full round on the table. Tap every hand that adds to 0 so it
+ * fades, then count only what is still lit and set the total on the reel.
+ */
+export interface ZeroHuntLevel extends GameBase {
+  readonly game: 'zeroHunt';
+  readonly perStage: number;
+  /** Hands on the table (the dealer's included) for each star's stage. */
+  readonly seatsByStage: readonly number[];
+  /** The meter that drains while the cards are out, per stage. */
+  readonly meterMs: readonly number[];
+}
+
+/**
+ * Add On: you hold the count so far while the old cards lie face down. A
+ * few new cards land; add only those and set the new total on the reel.
+ */
+export interface AddOnLevel extends GameBase {
+  readonly game: 'addOn';
+  readonly perStage: number;
+  readonly stages: readonly {
+    readonly minCards: number;
+    readonly maxCards: number;
+    /** The count so far is shown only this long at the start of the stage, then hidden. */
+    readonly peekMs?: number;
+  }[];
+}
+
+/**
+ * Heat Check: things a player might do at the table slide down. Sort each
+ * into LOOKS NORMAL or GETS NOTICED.
+ */
+export interface HeatCheckLevel extends GameBase {
+  readonly game: 'heatCheck';
+  readonly perStage: number;
+  readonly stageCount: number;
+}
+
+/**
+ * Pitch Table: a hand-dealt game where the other players' cards stay face
+ * down until a hand busts or is settled. Keep the running count through the
+ * bursts; a count check comes every few rounds.
+ */
+export interface PitchTableLevel extends GameBase {
+  readonly game: 'pitchTable';
+  readonly deckCount: DeckCount;
+  readonly seats: number;
+  readonly rounds: number;
+  /** A count check after every this many rounds. */
+  readonly checkEvery: number;
+  /** How long a settled hand stays face up before it is scooped. */
+  readonly flipMs: number;
+}
+
 export type GameLevel =
+  | SpeedDeckLevel
+  | ZeroHuntLevel
+  | AddOnLevel
+  | HeatCheckLevel
+  | PitchTableLevel
   | InsureOrPassLevel
   | MatchSevenLevel
   | PatchChartLevel
@@ -253,7 +326,16 @@ export type GameName = GameLevel['game'];
 export function gameStageCount(spec: GameLevel): number {
   switch (spec.game) {
     case 'patchChart':
+    case 'heatCheck':
       return spec.stageCount;
+    case 'zeroHunt':
+      return spec.seatsByStage.length;
+    case 'addOn':
+      return spec.stages.length;
+    case 'speedDeck':
+    case 'pitchTable':
+      // One run, scored at the end like the Shoe Run.
+      return 1;
     case 'insureOrPass':
     case 'matchSeven':
     case 'chartOrChange':

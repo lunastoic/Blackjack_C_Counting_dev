@@ -223,6 +223,7 @@ export function SimpleLevelShell({
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
       {felt}
+      {BRIGHT_FELTS.has(map.feltKey) ? <View style={styles.shade} pointerEvents="none" /> : null}
       <SimpleHeader title={`Level ${label} · ${spec.title}`} onBack={openLevelMap} />
       {checking ? null : (
         <SimpleProgressLine
@@ -282,6 +283,9 @@ export function SimpleLevelShell({
 export function GamePlaceholder({ name }: { name: string }) {
   return <Text style={styles.placeholder}>{name.toUpperCase()}</Text>;
 }
+
+/** Felts too bright for the cream and gold labels: they get the brief's shade during play too. */
+const BRIGHT_FELTS: ReadonlySet<string> = new Set(['yellow-suede']);
 
 const styles = StyleSheet.create({
   root: {

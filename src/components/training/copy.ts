@@ -94,9 +94,7 @@ function streakUnit(spec: TrainingLevelSpec): string {
     case 'cancelGrid':
       return 'grids';
     case 'chipRush':
-    case 'busyTable':
-      return spec.mode === 'busyTable' ? 'stages' : 'waves';
-      return 'sets';
+      return 'waves';
   }
   if (isRoundsLevel(spec)) {
     return 'rounds right';

@@ -167,28 +167,28 @@ const LEVEL_TUTORIALS: Readonly<Record<string, readonly TutorialSlide[]>> = {
   // Map 6 — Kepler: the final exam
   // -------------------------------------------------------------------------
   '6:1': slides(
-    ['Casino speed', 'Single cards and small groups at real dealer pace.'],
-    ['One strike', 'Tap the value before the fast meter empties. One miss ends it.'],
+    ['One deck, on the clock', 'Tap to flip each card and keep the count. Four cards are held back.'],
+    ['Set the final count', 'When the deck runs out, set your count on the reel. Under 30 seconds clears it.'],
   ),
   '6:2': slides(
-    ['Busy table', 'The whole table flashes, then flips face down.'],
-    ['Count what you saw', 'Type the count of every card. Shorter flashes each stage.'],
+    ['Skip the zeros', 'A low card with a high card is 0. So is a hand of 7s, 8s and 9s.'],
+    ['Tap, then count', 'Tap each hand that adds to 0. Count what is left and set it on the reel.'],
   ),
   '6:3': slides(
-    ['Distractions', 'A quiet table first, then chips, sounds and win/loss calls.'],
-    ['Small talk', 'For three stars the dealer chats. Answer him and keep the count.'],
+    ['Never recount', 'You hold one number. The old cards are face down and already counted.'],
+    ['Add the new cards', 'Add only the new cards to your number and set the new total on the reel.'],
   ),
   '6:4': slides(
-    ['The long shift', 'Two eight-deck shoes back to back at casino speed.'],
-    ['New shoe, new count', 'The count starts over with the second shoe. One miss ends the shift.'],
+    ['Counting is legal', 'But a casino can ask you to stop. Players get spotted by how they act.'],
+    ['Normal or noticed?', 'Drag each one into a bin. The cover rule: never raise by more than double.'],
   ),
   '6:5': slides(
-    ['A long night', 'Twenty-five hands at casino speed.'],
-    ['Everything graded', 'Counts, bets, moves, insurance and count plays. 90% clears.'],
+    ['The long shift', 'About thirty hands of an eight-deck shoe, with chips and noise around you.'],
+    ['Climb slowly', 'Raise your bet by no more than double at a time. Dropping is always fine.'],
   ),
   '6:6': slides(
-    ['Final boss', 'A whole eight-deck shoe at casino speed, the pit boss watching.'],
-    ['Beat the casino', 'Every call graded. 90% with no back-off makes you a card counter.'],
+    ['Final boss', 'An eight-deck shoe with the pit boss watching. Everything is graded.'],
+    ['Cover and walk', 'Never more than double your last bet. Walk away at −2 or lower. 90% clears.'],
   ),
 };
 

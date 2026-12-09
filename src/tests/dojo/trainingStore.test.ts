@@ -21,6 +21,9 @@ import {
   EUROPA_DIVISION_STAGES,
   EUROPA_LIVE_TRUE_COUNT,
   GANYMEDE_BET_THE_COUNT,
+  KEPLER_CASINO_SPEED,
+  KEPLER_DISTRACTION_STAGES,
+  KEPLER_LONG_SHIFT,
   TITAN_COUNT_ALONG,
 } from './legacyLevels';
 import { playMiniGamePerfectly } from './miniGameHelpers';
@@ -405,7 +408,7 @@ describe('training store — streak drills', () => {
     answerWrongly();
     expect(store().status).toBe('failed');
 
-    store().load(6, 1);
+    store().loadPractice(KEPLER_CASINO_SPEED);
     expect(store().spec).toMatchObject({ streakTarget: 21, strikes: 1 });
     store().begin();
     answerCorrectly();
@@ -578,7 +581,7 @@ describe('training store — answer meter', () => {
   });
 
   it('at a live table the question waits: no meter, no timeout — keeping the count is the skill', () => {
-    store().load(6, 3);
+    store().loadPractice(KEPLER_DISTRACTION_STAGES);
     store().begin();
     advanceUntil('asking');
     expect(store().meter.draining).toBe(false);
@@ -630,7 +633,7 @@ describe('training store — count streams', () => {
     resetStores();
     __setTrainingRandomForTests(seededRng(7), seededRng(7));
     // Kepler's Distraction Stages: twelve running-count checks at a live table, one miss allowed.
-    store().load(6, 3);
+    store().loadPractice(KEPLER_DISTRACTION_STAGES);
   });
 
   afterEach(() => {
@@ -677,8 +680,6 @@ describe('training store — count streams', () => {
     expect(store().status).toBe('cleared');
     expect(store().stars).toBe(2);
     expect(store().stretch).toBe(false);
-    expect(useDojoStore.getState().flashLevels[flashLevelKey(6, 3)]).toBe(2);
-    expect(useDojoStore.getState().isFlashLevelUnlocked(6, 4)).toBe(true);
 
     // The stretch: a fresh shoe, six more checks, the count from 0 again.
     store().keepGoing();
@@ -698,12 +699,11 @@ describe('training store — count streams', () => {
     expect(store().status).toBe('levelComplete');
     expect(store().stars).toBe(3);
     expect(store().tally.asked).toBe(18);
-    expect(useDojoStore.getState().flashLevels[flashLevelKey(6, 3)]).toBe(3);
   });
 
   it('a miss on the stretch of an all-correct level ends the run cleared at two stars', () => {
     // Long Shift: 36 checks over two shoes, no miss allowed.
-    store().load(6, 4);
+    store().loadPractice(KEPLER_LONG_SHIFT);
     store().begin();
     for (let k = 0; k < 36; k++) {
       advanceUntil('asking');
@@ -716,11 +716,10 @@ describe('training store — count streams', () => {
     expect(store().stars).toBe(2);
     expect(store().question?.wasCorrect).toBe(false);
     expect(jest.getTimerCount()).toBe(0);
-    expect(useDojoStore.getState().flashLevels[flashLevelKey(6, 4)]).toBe(2);
   });
 
   it('a wrong count on an all-correct level fails the run, shows the review, and can restart from zero', () => {
-    store().load(6, 4);
+    store().loadPractice(KEPLER_LONG_SHIFT);
     store().begin();
     advanceUntil('asking');
     answerCorrectly();
@@ -733,7 +732,6 @@ describe('training store — count streams', () => {
     expect(
       before + store().cardsSinceCheck.reduce((sum, card) => sum + hiLoValue(card.rank), 0),
     ).toBe(store().question?.correct);
-    expect(useDojoStore.getState().flashLevels[flashLevelKey(6, 4)]).toBeUndefined();
 
     store().begin();
     expect(store().status).toBe('running');
@@ -852,7 +850,7 @@ describe('training store — count streams', () => {
   });
 
   it('a level that allows misses continues after a wrong answer and can still pass', () => {
-    store().load(6, 3); // 12 checks, 11 needed
+    store().loadPractice(KEPLER_DISTRACTION_STAGES); // 12 checks, 11 needed
     store().begin();
     advanceUntil('asking');
     answerWrongly();
@@ -877,7 +875,7 @@ describe('training store — count streams', () => {
   });
 
   it('exact-entry levels offer no choices', () => {
-    store().load(6, 3);
+    store().loadPractice(KEPLER_DISTRACTION_STAGES);
     store().begin();
     advanceUntil('asking');
     expect(store().question?.choices).toEqual([]);
@@ -945,7 +943,7 @@ describe('training store — live tables', () => {
 
   it('paces table beats from the speed preset, not the settings dealer speed', () => {
     useSettingsStore.getState().setDealerSpeed(2);
-    store().load(6, 3);
+    store().loadPractice(KEPLER_DISTRACTION_STAGES);
     store().begin();
     jest.advanceTimersByTime(500);
     expect(store().frameIndex).toBe(0);
@@ -1005,11 +1003,13 @@ describe('training store — live tables', () => {
         expect(useDojoStore.getState().flashLevels[flashLevelKey(map.mapId, spec.level)]).toBe(3);
         store().reset();
       }
-      // A gate table in front of the boss (6A) clears like any other level.
-      for (const gate of gateLevels(map.mapId)) {
+      // The gate tables in front of the boss (6A, 6B) clear in order like any other level.
+      const gates = gateLevels(map.mapId);
+      gates.forEach((gate, index) => {
+        expect(pendingGate(useDojoStore.getState().flashLevels, map.mapId)).toBe(gate.level);
         expect(playMiniGamePerfectly(map.mapId, gate.level)).toBe(3);
-        expect(pendingGate(useDojoStore.getState().flashLevels, map.mapId)).toBeNull();
-      }
+        expect(pendingGate(useDojoStore.getState().flashLevels, map.mapId)).toBe(gates[index + 1]?.level ?? null);
+      });
       expect(useDojoStore.getState().isMapFlashComplete(map.mapId)).toBe(true);
       expect(useProgressionStore.getState().licenseForMap(map.mapId)).toBe('licensed');
     }

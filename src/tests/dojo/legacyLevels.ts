@@ -1,4 +1,5 @@
 import type {
+  CardGroupLevel,
   BetSizeLevel,
   CountStreamLevel,
   DeckEstimateLevel,
@@ -8,7 +9,7 @@ import type {
 } from '../../engine/dojo';
 
 /**
- * Levels retired from the ladder when Europa Ice, Ganymede and Titan were rebuilt
+ * Levels retired from the ladder when Europa Ice, Ganymede, Titan and Kepler were rebuilt
  * on their new games. The drills behind them are still in the engine, so their tests keep
  * these as fixtures.
  */
@@ -212,4 +213,61 @@ export const TITAN_COUNT_ALONG: TableCountLevel = {
   exam: false,
   perHand: true,
   insuranceOnAce: true,
+};
+
+export const KEPLER_CASINO_SPEED: CardGroupLevel = {
+  mode: 'cardGroup',
+  level: 1,
+  title: 'Casino Speed',
+  brief:
+    'Single cards and small groups at real dealer speed. Tap the value or total before the fast meter empties. One strike.',
+  speed: 'casino',
+  groupSizes: [1, 2, 3],
+  groupOrder: 'random',
+  emphasizeCancellation: false,
+  streakTarget: 21,
+  strikes: 1,
+};
+
+export const KEPLER_DISTRACTION_STAGES: TableCountLevel = {
+  mode: 'tableCount',
+  level: 3,
+  title: 'Distraction Stages',
+  brief:
+    'A six-deck table. A quiet start, then the chips, sounds and win/loss calls switch on — and for three stars the dealer starts asking you things. Answer, and keep the count.',
+  speed: 'fast',
+  deckCount: 6,
+  seats: 3,
+  play: 'strategy',
+  cardBudget: 6 * 52,
+  checkpoints: 12,
+  questions: ['runningCount'],
+  questionOrder: 'alternate',
+  pass: { minCorrect: 11, maxRunningCountMisses: 1 },
+  answerInput: 'entry',
+  showDeckScale: false,
+  distractions: false,
+  exam: false,
+  stagedDistractions: true,
+};
+
+export const KEPLER_LONG_SHIFT: CountStreamLevel = {
+  mode: 'countStream',
+  level: 4,
+  title: 'Long Shift',
+  brief:
+    'Two eight-deck shoes back to back at casino speed, the count starting over with the second. Checks come at random about every fifteen cards. One miss ends the shift.',
+  speed: 'casino',
+  deckCount: 8,
+  cardCount: 2 * 8 * 52,
+  checkpoints: 36,
+  questions: ['runningCount'],
+  questionOrder: 'alternate',
+  pass: { minCorrect: 36, maxRunningCountMisses: 0 },
+  finalCountQuestion: false,
+  answerInput: 'entry',
+  showDeckScale: false,
+  timed: true,
+  checkGap: { min: 12, max: 18 },
+  shoes: 2,
 };

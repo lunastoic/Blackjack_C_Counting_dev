@@ -379,19 +379,6 @@ export interface ChipRushLevel extends LevelBase {
   readonly strikes: number;
 }
 
-/** Busy Table: a whole table flashes, flips face down, and the player types its count. */
-export interface BusyTableLevel extends LevelBase {
-  readonly mode: 'busyTable';
-  /** One stage per star. */
-  readonly stages: readonly {
-    readonly deckCount: DeckCount;
-    readonly seats: number;
-    readonly flashMs: number;
-  }[];
-  readonly tablesPerStage: number;
-  readonly strikes: number;
-}
-
 /**
  * Beat the Shoe — each casino's boss. A real shoe at the casino's table: the
  * trainee plays every hand, answers count checks between hands, and on the
@@ -545,7 +532,6 @@ export type TrainingLevelSpec =
   | CancelGridLevel
   | StrategyLevel
   | ChipRushLevel
-  | BusyTableLevel
   | DeckEstimateLevel
   | TrueCountLevel
   | BetSizeLevel
@@ -617,7 +603,6 @@ export function isRoundsLevel(spec: TrainingLevelSpec): spec is CountStreamLevel
 export const MINI_GAME_MODES = [
   'cancelGrid',
   'chipRush',
-  'busyTable',
   'game',
 ] as const;
 export type MiniGameMode = (typeof MINI_GAME_MODES)[number];
@@ -1349,104 +1334,106 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
     theme: 'Final Exam',
     levels: [
       {
-        mode: 'cardGroup',
+        mode: 'game',
+        game: 'speedDeck',
         level: 1,
-        title: 'Casino Speed',
+        title: 'Speed Deck',
         brief:
-          'Single cards and small groups at real dealer speed. Tap the value or total before the fast meter empties. One strike.',
+          'One deck, flipped a card at a time as fast as you can count it. Four cards are held back. When it stops, set the final count on the reel. Your time is on the clock.',
+        mission: ['Count one deck against the clock', 'Set the final count', 'Finish in 40 seconds'],
+        tag: '40 SEC',
         speed: 'casino',
-        groupSizes: [1, 2, 3],
-        groupOrder: 'random',
-        emphasizeCancellation: false,
-        streakTarget: 21,
-        strikes: 1,
+        rounds: 3,
+        heldBack: 4,
+        starSeconds: [40, 30, 25],
+        strikes: 0,
+        unit: 'ROUNDS',
       },
       {
-        mode: 'busyTable',
+        mode: 'game',
+        game: 'zeroHunt',
         level: 2,
-        title: 'Busy Table',
+        title: 'Zero Hunt',
         brief:
-          'A full table flashes for a moment, then flips face down. Type the count of every card you saw. Bigger shoes and shorter flashes each stage. One strike.',
+          'A full round is on the table. Tap every hand that adds to 0 and it fades out. Then count only the hands still lit and set the total on the reel.',
+        mission: ['Tap every hand that adds to 0', 'Set what is left on the reel', 'Clear 8 tables'],
+        tag: '= 0',
         speed: 'fast',
-        stages: [
-          { deckCount: 4, seats: 3, flashMs: 2500 },
-          { deckCount: 6, seats: 4, flashMs: 2000 },
-          { deckCount: 8, seats: 4, flashMs: 1500 },
-        ],
-        tablesPerStage: 5,
-        strikes: 1,
+        perStage: 8,
+        seatsByStage: [3, 5, 7],
+        meterMs: [20000, 26000, 32000],
+        strikes: 2,
+        unit: 'TABLES',
       },
       {
-        mode: 'tableCount',
+        mode: 'game',
+        game: 'addOn',
         level: 3,
-        title: 'Distraction Stages',
+        title: 'Add On',
         brief:
-          'A six-deck table. A quiet start, then the chips, sounds and win/loss calls switch on — and for three stars the dealer starts asking you things. Answer, and keep the count.',
+          'You are given the count so far and the old cards lie face down. A few new cards land face up. Add only those to the count and set the new total on the reel.',
+        mission: ['Hold the count in your head', 'Add only the new cards', 'Clear 8 rounds'],
+        tag: '+2 …',
         speed: 'fast',
-        deckCount: 6,
-        seats: 3,
-        play: 'strategy',
-        cardBudget: 6 * 52,
-        checkpoints: 12,
-        questions: RC,
-        questionOrder: 'alternate',
-        pass: { minCorrect: 11, maxRunningCountMisses: 1 },
-        answerInput: 'entry',
-        showDeckScale: false,
-        distractions: false,
-        exam: false,
-        stagedDistractions: true,
+        perStage: 8,
+        stages: [
+          { minCards: 2, maxCards: 3 },
+          { minCards: 2, maxCards: 4, peekMs: 1000 },
+          { minCards: 3, maxCards: 5, peekMs: 1000 },
+        ],
+        strikes: 2,
+        unit: 'ROUNDS',
       },
       {
-        mode: 'countStream',
+        mode: 'game',
+        game: 'heatCheck',
         level: 4,
-        title: 'Long Shift',
+        title: 'Heat Check',
         brief:
-          'Two eight-deck shoes back to back at casino speed, the count starting over with the second. Checks come at random about every fifteen cards. One miss ends the shift.',
-        speed: 'casino',
-        deckCount: 8,
-        cardCount: 2 * 8 * 52,
-        checkpoints: 36,
-        questions: RC,
-        questionOrder: 'alternate',
-        pass: { minCorrect: 36, maxRunningCountMisses: 0 },
-        finalCountQuestion: false,
-        answerInput: 'entry',
-        showDeckScale: false,
-        timed: true,
-        checkGap: { min: 12, max: 18 },
-        shoes: 2,
+          'Things a player might do at the table slide down one at a time. Drag each into LOOKS NORMAL or GETS NOTICED.',
+        mission: ['Looks normal, or gets noticed?', 'Sort 14 things', 'Only 3 strikes'],
+        tag: 'NOTICED?',
+        speed: 'normal',
+        perStage: 14,
+        stageCount: 3,
+        strikes: 3,
+        unit: 'SORTED',
       },
       {
         mode: 'shoeRun',
         level: 5,
-        title: 'Table Night',
+        title: 'Long Shift',
         brief:
-          'A long night: 25 hands at the eight-deck table at casino speed. Counts, bets, moves, insurance and special plays all graded. 90% clears.',
+          'A whole eight-deck shoe at casino speed, about thirty hands. You bet and play every hand, climbing to the ramp bet by no more than double at a time. Dropping is always fine. A count check comes every third hand. 85% clears.',
+        mission: ['Play a full 8-deck shoe with noise', 'Never more than double your bet', 'Get 85% right'],
+        tag: 'NOISE',
         speed: 'casino',
         deckCount: 8,
-        hands: 25,
+        hands: 30,
         betting: true,
-        heat: false,
-        insurance: true,
-        indexPlays: true,
-        checks: ['runningCount', 'trueCount'],
+        heat: true,
+        insurance: false,
+        indexPlays: false,
+        checks: RC,
         checkEvery: 3,
         answerInput: 'entry',
         gradeMoves: true,
-        clearAccuracy: 0.9,
-        perfectAccuracy: 1,
+        clearAccuracy: 0.85,
+        perfectAccuracy: 0.95,
       },
       {
         mode: 'shoeRun',
         level: 6,
         title: 'Beat the Casino',
+        mission: ['Count an 8-deck shoe, then a face-down table', 'Then beat the full table', 'Get 90% right'],
+        tag: '8 DECKS',
         brief:
-          'Final boss. A whole eight-deck shoe at casino speed with the pit boss watching. Every count, bet, move, insurance call and special play is graded. 90% with no back-off makes you a card counter.',
+          'Final boss. About thirty hands of an eight-deck shoe at casino speed with the pit boss watching. Every count, bet, move, insurance call and count play is graded. Never more than double your last bet, and walk at −2 or lower. 90% with no back-off makes you a card counter.',
         speed: 'casino',
         deckCount: 8,
-        hands: 60,
+        hands: 30,
         betting: true,
+        walk: true,
         heat: true,
         insurance: true,
         indexPlays: true,
@@ -1456,6 +1443,46 @@ export const TRAINING_MAPS: readonly TrainingMapSpec[] = [
         gradeMoves: true,
         clearAccuracy: 0.9,
         perfectAccuracy: 1,
+      },
+    ],
+    gates: [
+      {
+        mode: 'game',
+        game: 'shoeCount',
+        level: 7,
+        title: 'Shoe Run',
+        brief:
+          'A full eight-deck shoe that deals itself at casino speed. The two check stops ask for the running count, the true count and your next bet. The final stop asks only for the running count.',
+        mission: ['Count an 8-deck shoe, then a face-down table', 'Then beat the full table', 'Get 90% right'],
+        tag: '8 DECKS',
+        speed: 'casino',
+        deckCount: 8,
+        seats: 3,
+        checks: 2,
+        checkZone: { min: 0.25, max: 0.75 },
+        checkAsks: ['runningCount', 'trueCount', 'betUnits'],
+        finalZone: { min: 0.85, max: 0.9 },
+        walk: true,
+        strikes: 0,
+        unit: 'STOPS',
+      },
+      {
+        mode: 'game',
+        game: 'pitchTable',
+        level: 8,
+        title: 'Pitch Table',
+        brief:
+          'A two-deck game dealt by hand: the other players’ cards stay face down. You see them for a moment when a hand busts or is settled. Keep the running count. A count check comes every third round.',
+        mission: ['Count a face-down table', 'A count check every third round', 'Miss no more than one'],
+        tag: 'FACE DOWN',
+        speed: 'fast',
+        deckCount: 2,
+        seats: 3,
+        rounds: 15,
+        checkEvery: 3,
+        flipMs: 1400,
+        strikes: 0,
+        unit: 'CHECKS',
       },
     ],
   },

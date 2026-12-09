@@ -58,6 +58,8 @@ import {
   GANYMEDE_BET_THE_COUNT,
   GANYMEDE_COUNT_THEN_BET,
   GANYMEDE_RAMP_STAGES,
+  KEPLER_DISTRACTION_STAGES,
+  KEPLER_LONG_SHIFT,
   TITAN_COUNT_ALONG,
 } from './legacyLevels';
 
@@ -86,8 +88,11 @@ describe('training ladder — configuration', () => {
             spec.mode === 'cancelGrid',
         ).toBe(true);
       }
-      // Every casino has a table night before its boss, and level 2 is its mini-game.
-      expect(map.levels[4]).toMatchObject({ mode: 'shoeRun', title: 'Table Night' });
+      // Every casino has a played table before its boss, and level 2 is its mini-game.
+      expect(map.levels[4]).toMatchObject({
+        mode: 'shoeRun',
+        title: map.mapId === 6 ? 'Long Shift' : 'Table Night',
+      });
       expect(map.levels[1].mode === 'cancelGrid' || isMiniGame(map.levels[1])).toBe(true);
     }
     // The bosses: Zero Hero, two played shoes, and three Count-Along tables in between.
@@ -231,18 +236,27 @@ describe('training ladder — configuration', () => {
     // Ganymede's boss asks only for the bet.
     expect(trainingLevelSpec(4, 6)).toMatchObject({ questions: ['betUnits'], play: 'strategy' });
     expect(TITAN_COUNT_ALONG).toMatchObject({ insuranceOnAce: true });
-    expect(trainingLevelSpec(6, 2).mode).toBe('busyTable');
-    expect(trainingLevelSpec(6, 3)).toMatchObject({ mode: 'tableCount', stagedDistractions: true });
-    expect(trainingLevelSpec(6, 4)).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
+    // Kepler: four casino-condition games, then the capped ramp at a full eight-deck shoe.
+    expect(trainingLevelsForMap(6).slice(0, 4).map((spec) => (spec.mode === 'game' ? spec.game : spec.mode))).toEqual([
+      'speedDeck',
+      'zeroHunt',
+      'addOn',
+      'heatCheck',
+    ]);
+    expect(trainingLevelSpec(6, 5)).toMatchObject({ mode: 'shoeRun', deckCount: 8, heat: true, betting: true });
+    expect(trainingLevelSpec(6, 6)).toMatchObject({ walk: true, heat: true });
+    expect(gateLevels(6)).toMatchObject([
+      { game: 'shoeCount', deckCount: 8, checkAsks: ['runningCount', 'trueCount', 'betUnits'] },
+      { game: 'pitchTable', deckCount: 2 },
+    ]);
+    expect(KEPLER_DISTRACTION_STAGES).toMatchObject({ mode: 'tableCount', stagedDistractions: true });
+    expect(KEPLER_LONG_SHIFT).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
   });
 
-  it('deck counts climb by map: 1, then 1→2, then 4→6, 2→6, 2→6, and 4→8', () => {
+  it('deck counts climb by map: 1, then 1→2, then 4→6, 2→6, 2→6, and 8', () => {
     const decksOf = (spec: TrainingLevelSpec): number[] => {
       if (spec.mode === 'deckEstimate') {
         return (spec.stages ?? [spec]).flatMap((stage) => stage.shoeSizes ?? spec.shoeSizes);
-      }
-      if (spec.mode === 'busyTable') {
-        return spec.stages.map((stage) => stage.deckCount);
       }
       return 'deckCount' in spec && typeof spec.deckCount === 'number' ? [spec.deckCount] : [];
     };
@@ -254,7 +268,7 @@ describe('training ladder — configuration', () => {
     expect(range(3)).toEqual([4, 6]);
     expect(range(4)).toEqual([2, 6]);
     expect(range(5)).toEqual([2, 6]);
-    expect(range(6)).toEqual([4, 8]);
+    expect(range(6)).toEqual([8, 8]);
   });
 
   it('bet items size the bet from the true count rounded down, minus one, 1 to 8 units', () => {
@@ -750,7 +764,7 @@ describe('training ladder — count streams', () => {
 describe('training ladder — table scripts', () => {
   // Kepler's distraction table, stripped back to plain scheduled checks.
   const baseTable: TableCountLevel = {
-    ...(trainingLevelSpec(6, 3) as TableCountLevel),
+    ...KEPLER_DISTRACTION_STAGES,
     stagedDistractions: false,
     distractions: false,
   };
@@ -892,7 +906,7 @@ describe('training ladder — table scripts', () => {
   });
 
   it('Long Shift deals two full shoes, the count starting over with the second', () => {
-    const spec = trainingLevelSpec(6, 4) as CountStreamLevel;
+    const spec = KEPLER_LONG_SHIFT;
     const script = buildCountStreamScript(spec, seededRng(9), seededRng(10));
     const second = script.frames.findIndex((frame) => frame.round === 2);
     expect(second).toBeGreaterThan(0);

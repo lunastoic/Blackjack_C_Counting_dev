@@ -3,18 +3,23 @@ import React from 'react';
 import { GameName, trainingLevelSpec } from '../../../engine/dojo';
 import { BetterShoeScreen } from './BetterShoeScreen';
 import { BuildRampScreen } from './BuildRampScreen';
+import { AddOnScreen } from './AddOnScreen';
 import { ChartFillScreen } from './ChartFillScreen';
 import { ChartOrChangeScreen } from './ChartOrChangeScreen';
 import { CountGridScreen } from './CountGridScreen';
 import { DealItOutScreen } from './DealItOutScreen';
+import { HeatCheckScreen } from './HeatCheckScreen';
 import { InsureOrPassScreen } from './InsureOrPassScreen';
 import { MakeBetScreen } from './MakeBetScreen';
 import { MatchSevenScreen } from './MatchSevenScreen';
 import { PaintDoublesScreen } from './PaintDoublesScreen';
 import { PatchChartScreen } from './PatchChartScreen';
+import { PitchTableScreen } from './PitchTableScreen';
 import { PullApartScreen } from './PullApartScreen';
 import { RideCountScreen } from './RideCountScreen';
 import { ShoeCountScreen } from './ShoeCountScreen';
+import { SpeedDeckScreen } from './SpeedDeckScreen';
+import { ZeroHuntScreen } from './ZeroHuntScreen';
 import { SortHandsScreen } from './SortHandsScreen';
 
 interface GameScreenProps {
@@ -26,20 +31,25 @@ interface GameScreenProps {
 const GAME_SCREENS: Partial<Record<GameName, React.ComponentType<GameScreenProps>>> = {
   betterShoe: BetterShoeScreen,
   buildRamp: BuildRampScreen,
+  addOn: AddOnScreen,
   chartFill: ChartFillScreen,
   chartOrChange: ChartOrChangeScreen,
   countGrid: CountGridScreen,
   dealItOut: DealItOutScreen,
   trayGrid: CountGridScreen,
+  heatCheck: HeatCheckScreen,
   insureOrPass: InsureOrPassScreen,
   makeBet: MakeBetScreen,
   matchSeven: MatchSevenScreen,
   paintDoubles: PaintDoublesScreen,
   patchChart: PatchChartScreen,
+  pitchTable: PitchTableScreen,
   pullApart: PullApartScreen,
   rideCount: RideCountScreen,
   shoeCount: ShoeCountScreen,
   sortHands: SortHandsScreen,
+  speedDeck: SpeedDeckScreen,
+  zeroHunt: ZeroHuntScreen,
 };
 
 /** Opens a `mode: 'game'` level on its own screen. */

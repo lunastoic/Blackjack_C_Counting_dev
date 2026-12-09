@@ -1,7 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { GameLevelScreen } from '../../../components/training/games/GameLevelScreen';
-import { BusyTableScreen } from '../../../components/training/BusyTableScreen';
 import { CancelGridScreen } from '../../../components/training/CancelGridScreen';
 import { ChipRushScreen } from '../../../components/training/ChipRushScreen';
 import { ShoeRunScreen } from '../../../components/training/ShoeRunScreen';
@@ -52,9 +51,6 @@ export default function FlashLevelRoute() {
   // The other mini-games: each is a board of its own, not a question stream.
   if (mode === 'chipRush') {
     return <ChipRushScreen mapId={mapId} level={level} />;
-  }
-  if (mode === 'busyTable') {
-    return <BusyTableScreen mapId={mapId} level={level} />;
   }
   // The hands-on games of maps 2–6, each in the simple level shell.
   if (mode === 'game') {
