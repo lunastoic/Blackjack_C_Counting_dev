@@ -220,7 +220,10 @@ export function ShoeRunScreen({ mapId, level, daily = false, drill }: ShoeRunScr
         return (
           <View style={styles.section}>
             <Text style={styles.prompt}>SIZE YOUR BET</Text>
-            <Text style={styles.sub}>True count, rounded down, minus one · 1 to {BET_SPREAD_MAX} units</Text>
+            <Text style={styles.sub}>
+              True count, rounded down, minus one · 1 to {BET_SPREAD_MAX} units
+              {spec?.walk ? ' · walk at −2 or lower' : ''}
+            </Text>
             <CountEntry
               step={1}
               min={1}
@@ -235,6 +238,14 @@ export function ShoeRunScreen({ mapId, level, daily = false, drill }: ShoeRunScr
               }}
               serial={hands}
             />
+            {spec?.walk ? (
+              <ArcadeButton
+                label="Walk away"
+                variant="neutral"
+                onPress={() => state.placeBet(0)}
+                accessibilityLabel="Walk away from this shoe"
+              />
+            ) : null}
           </View>
         );
       case 'insurance':

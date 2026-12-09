@@ -2,7 +2,7 @@ import { CARDS_PER_DECK } from '../cards/deck';
 import { defaultRng, Rng } from '../shoe/rng';
 import type { ShoeCountLevel } from './games';
 import { buildTableScript, QuestionKind, StreamFrame, TableCountLevel, trueCountFromDecks, decksRemainingEstimate } from './training';
-import { betUnitsForTrueCount } from '../betting/betRamp';
+import { betOrWalkUnits, betUnitsForTrueCount } from '../betting/betRamp';
 
 /**
  * Shoe Run — the table before each boss. The shoe deals and plays itself;
@@ -75,7 +75,7 @@ function frameAtCards(frames: readonly StreamFrame[], cards: number): number {
   return Math.max(0, frames.length - 1);
 }
 
-function ask(kind: QuestionKind, frame: StreamFrame): ShoeCountAsk {
+function ask(kind: QuestionKind, frame: StreamFrame, walk = false): ShoeCountAsk {
   const decks = decksRemainingEstimate(frame.cardsRemaining);
   const trueCount = trueCountFromDecks(frame.runningCount, decks);
   switch (kind) {
@@ -86,7 +86,7 @@ function ask(kind: QuestionKind, frame: StreamFrame): ShoeCountAsk {
     case 'trueCount':
       return { kind, correct: trueCount };
     case 'betUnits':
-      return { kind, correct: betUnitsForTrueCount(trueCount) };
+      return { kind, correct: walk ? betOrWalkUnits(trueCount) : betUnitsForTrueCount(trueCount) };
     case 'insurance':
       throw new Error('Shoe Run does not ask insurance');
   }
@@ -122,7 +122,7 @@ export function buildShoeCount(spec: ShoeCountLevel, rng: Rng = defaultRng, rand
     stops: [
       ...checkFrames.map((frameIndex) => ({
         frameIndex,
-        asks: spec.checkAsks.map((kind) => ask(kind, frames[frameIndex])),
+        asks: spec.checkAsks.map((kind) => ask(kind, frames[frameIndex], spec.walk)),
         final: false,
       })),
       { frameIndex: finalFrame, asks: [ask('runningCount', frames[finalFrame])], final: true },

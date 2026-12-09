@@ -111,28 +111,28 @@ const LEVEL_TUTORIALS: Readonly<Record<string, readonly TutorialSlide[]>> = {
   // Map 4 — Ganymede: betting the count
   // -------------------------------------------------------------------------
   '4:1': slides(
-    ['Bet with the count', 'True count, minus one, from 1 to 8 units. +3 bets 2 units.'],
-    ['Lose the chart', 'The chart sits beside the question — after ten right, it hides.'],
+    ['The betting ramp', 'A step for each true count. Stack chips until every step holds its bet.'],
+    ['One shape', 'True count take one off: flat at the bottom, one more chip a step, never more than 8.'],
   ),
   '4:2': slides(
     ['Chip rush', 'True-count cards slide toward the edge. Bet on the front one.'],
     ['Drop the right stack', 'Drag the stack onto the circle before it escapes. Each wave is faster.'],
   ),
   '4:3': slides(
-    ['Ramp stages', 'True count shown, then running count and decks, then half decks.'],
-    ['Work it out', 'Divide, round down, take one off. Eight right per stage.'],
+    ['What is a unit?', 'One unit is your bankroll ÷ 1,000. On $10,000 a unit is $10.'],
+    ['Push the chips', 'Work out the bet, then push reds, greens and blacks into the circle until the money is right.'],
   ),
   '4:4': slides(
-    ['Count, then bet', 'Cards stream from a four-deck shoe and no count is shown.'],
-    ['At each pause', 'Type your bet. You need the count, the decks left and the ramp.'],
+    ['Ride the count', 'The true count moves like a line on a chart. Slide the lever so your bet follows it.'],
+    ['Walk away', 'At −2 or lower, slide down to WALK. Out of step for 3 seconds is a strike.'],
   ),
   '4:5': slides(
-    ['Table night, your bets', 'Fifteen hands at a six-deck table. You size every bet.'],
-    ['All of it graded', 'Bets, moves and a count call every third hand. 85% clears.'],
+    ['Table night, your bets', 'Fifteen hands at a two-deck table. You size every bet, or walk away.'],
+    ['Walk at −2', 'Bets and moves are graded. Walking sits you down at a fresh shoe. 85% clears.'],
   ),
   '4:6': slides(
-    ['Boss: count along', 'Three players on autoplay at a six-deck table. You watch and count.'],
-    ['Three calls per hand', 'Running count, true count, then your bet. 85% clears.'],
+    ['Boss: high roller', 'Three players on autoplay at a six-deck table. You watch and count.'],
+    ['One call per hand', 'Before each hand, set your bet. A miss shows the counts you should have had. 85% clears.'],
   ),
 
   // -------------------------------------------------------------------------

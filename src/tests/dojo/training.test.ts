@@ -50,7 +50,15 @@ import {
 } from '../../engine/dojo';
 import { seededRng } from '../../engine/shoe/rng';
 import { totalCards } from '../../engine/shoe/shoe';
-import { EUROPA_COUNT_ALONG, EUROPA_DECKS_LEFT, EUROPA_DIVISION_STAGES, EUROPA_LIVE_TRUE_COUNT } from './legacyLevels';
+import {
+  EUROPA_COUNT_ALONG,
+  EUROPA_DECKS_LEFT,
+  EUROPA_DIVISION_STAGES,
+  EUROPA_LIVE_TRUE_COUNT,
+  GANYMEDE_BET_THE_COUNT,
+  GANYMEDE_COUNT_THEN_BET,
+  GANYMEDE_RAMP_STAGES,
+} from './legacyLevels';
 
 const allSpecs = TRAINING_MAPS.flatMap((map) => map.levels.map((spec) => ({ map, spec })));
 
@@ -85,10 +93,10 @@ describe('training ladder — configuration', () => {
     expect(trainingLevelSpec(1, 6)).toMatchObject({ mode: 'countStream', title: 'Zero Hero' });
     expect(trainingLevelSpec(2, 6)).toMatchObject({ mode: 'shoeRun', title: 'Clean Shoe', deckCount: 2 });
     expect(trainingLevelSpec(3, 6)).toMatchObject({ mode: 'shoeRun', title: 'Ice Table', deckCount: 6 });
-    for (const [mapId, decks] of [[4, 6], [5, 8]] as const) {
+    for (const [mapId, decks, title] of [[4, 6, 'High Roller'], [5, 8, 'Count-Along']] as const) {
       expect(trainingLevelSpec(mapId, 6)).toMatchObject({
         mode: 'tableCount',
-        title: 'Count-Along',
+        title,
         deckCount: decks,
         perHand: true,
       });
@@ -196,9 +204,18 @@ describe('training ladder — configuration', () => {
     ]);
     // Europa's Shoe Run asks the true count at its check stops.
     expect(gateLevels(3)).toMatchObject([{ game: 'shoeCount', deckCount: 4, checkAsks: ['runningCount', 'trueCount'] }]);
-    expect(trainingLevelSpec(4, 1)).toMatchObject({ mode: 'betSize', title: 'Bet the Count', hideRampAfter: 10 });
+    expect(trainingLevelsForMap(4).map((spec) => (spec.mode === 'game' ? spec.game : spec.title))).toEqual([
+      'buildRamp',
+      'Chip Rush',
+      'makeBet',
+      'rideCount',
+      'Table Night',
+      'High Roller',
+    ]);
     expect(trainingLevelSpec(4, 2).mode).toBe('chipRush');
-    expect(trainingLevelSpec(4, 4)).toMatchObject({ mode: 'countStream', deckCount: 4, questions: ['betUnits'] });
+    // Ganymede's tables let you walk: the Shoe Run asks the bet, and Table Night grades it.
+    expect(gateLevels(4)).toMatchObject([{ game: 'shoeCount', checkAsks: ['runningCount', 'betUnits'], walk: true }]);
+    expect(trainingLevelSpec(4, 5)).toMatchObject({ mode: 'shoeRun', deckCount: 2, betting: true, walk: true });
     expect(trainingLevelSpec(5, 1)).toMatchObject({ mode: 'indexPlay', plays: 'insurance' });
     expect(trainingLevelSpec(5, 2).mode).toBe('flipPoint');
     expect(trainingLevelSpec(5, 4)).toMatchObject({ mode: 'indexPlay', plays: 'mixed' });
@@ -217,7 +234,7 @@ describe('training ladder — configuration', () => {
     expect(trainingLevelSpec(6, 4)).toMatchObject({ mode: 'countStream', shoes: 2, deckCount: 8 });
   });
 
-  it('deck counts climb by map: 1, then 1→2, then 4→6, 4→6, and 4→8', () => {
+  it('deck counts climb by map: 1, then 1→2, then 4→6, 2→6, and 4→8', () => {
     const decksOf = (spec: TrainingLevelSpec): number[] => {
       if (spec.mode === 'deckEstimate') {
         return (spec.stages ?? [spec]).flatMap((stage) => stage.shoeSizes ?? spec.shoeSizes);
@@ -233,13 +250,13 @@ describe('training ladder — configuration', () => {
     };
     expect(range(2)).toEqual([1, 2]);
     expect(range(3)).toEqual([4, 6]);
-    expect(range(4)).toEqual([4, 6]);
+    expect(range(4)).toEqual([2, 6]);
     expect(range(5)).toEqual([8, 8]);
     expect(range(6)).toEqual([4, 8]);
   });
 
   it('bet items size the bet from the true count rounded down, minus one, 1 to 8 units', () => {
-    const spec = trainingLevelSpec(4, 1);
+    const spec: TrainingLevelSpec = GANYMEDE_BET_THE_COUNT;
     if (spec.mode !== 'betSize') {
       throw new Error('expected bet sizing');
     }
@@ -276,8 +293,8 @@ describe('training ladder — configuration', () => {
       }
     }
     // The first bet drill picks; the staged one makes you work the number out.
-    expect(answersByEntry(trainingLevelSpec(4, 1))).toBe(false);
-    expect(answersByEntry(trainingLevelSpec(4, 3))).toBe(true);
+    expect(answersByEntry(GANYMEDE_BET_THE_COUNT)).toBe(false);
+    expect(answersByEntry(GANYMEDE_RAMP_STAGES)).toBe(true);
   });
 
   it('pass rules are satisfiable and Map 6 is the exam', () => {
@@ -304,7 +321,8 @@ describe('training ladder — configuration', () => {
           expect(spec.streakTarget).toBe(21);
         }
       }
-      if ('strikes' in spec) {
+      // The new games carry the strikes their own spec cards give them.
+      if ('strikes' in spec && spec.mode !== 'game') {
         expect(spec.strikes).toBe(strikesByMap[map.mapId]);
       }
     }
@@ -645,7 +663,7 @@ describe('training ladder — count streams', () => {
   });
 
   it('multi-deck streams come from a real shoe: exact per-deck composition', () => {
-    const spec = { ...(trainingLevelSpec(4, 4) as CountStreamLevel), cardCount: 208, checkGap: undefined };
+    const spec = { ...GANYMEDE_COUNT_THEN_BET, cardCount: 208, checkGap: undefined };
     const script = buildCountStreamScript(spec, seededRng(21));
     expect(script.frames).toHaveLength(208);
     const ids = visibleCardIds(script);

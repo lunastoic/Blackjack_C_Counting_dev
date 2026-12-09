@@ -1,3 +1,4 @@
+import { betOrWalkUnits, shouldWalk } from '../../engine/betting/betRamp';
 import { hiLoValue } from '../../engine/cards/card';
 import { resolveRound } from '../../engine/blackjack/resolve';
 import { activeHand, startRound } from '../../engine/blackjack/round';
@@ -108,6 +109,36 @@ describe('beat the shoe — store', () => {
       const sum = seen.reduce((total, card) => total + hiLoValue(card.rank), 0);
       expect(runningCount).toBe(sum - hole.reduce((total, card) => total + hiLoValue(card.rank), 0));
     }
+  });
+
+  it('Ganymede’s table night: walking is right at −2 or lower and sits you at a fresh shoe', () => {
+    boss().load(4, 5);
+    boss().begin();
+    expect(boss().spec).toMatchObject({ walk: true, deckCount: 2, betting: true });
+    expect(boss().status).toBe('bet');
+    // A fresh shoe counts 0: walking now is a wrong call, but it still reshuffles and uses a hand.
+    boss().placeBet(0);
+    expect(boss().calls).toEqual([{ kind: 'bet', right: false }]);
+    expect(boss().hands).toBe(1);
+    expect(boss().shoe!.drawnCount).toBe(0);
+    expect(boss().status).toBe('bet');
+    // Push the count low: walking is now the right bet, and betting is the wrong one.
+    useShoeRunStore.setState({ runningCount: -8 });
+    boss().placeBet(0);
+    expect(boss().calls[1]).toEqual({ kind: 'bet', right: true });
+    expect(boss().runningCount).toBe(0);
+    expect(boss().hands).toBe(2);
+    useShoeRunStore.setState({ runningCount: -8 });
+    boss().placeBet(1);
+    expect(boss().calls[2]).toEqual({ kind: 'bet', right: false });
+    expect(boss().verdict?.text).toMatch(/walk away/);
+    expect(boss().status).not.toBe('bet');
+  });
+
+  it('the bet ramp with walking: 0 at −2 or lower, the ramp above it', () => {
+    expect([-5, -2, -1, 0, 2, 3, 9, 12].map(betOrWalkUnits)).toEqual([0, 0, 1, 1, 1, 2, 8, 8]);
+    expect(shouldWalk(-1.5)).toBe(true);
+    expect(shouldWalk(-1)).toBe(false);
   });
 
   it('a count check is asked before the second hand, and a wrong answer is graded', () => {

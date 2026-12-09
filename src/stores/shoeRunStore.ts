@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { recommendForHand } from '../engine/strategy/recommend';
 import { INSURANCE_INDEX } from '../engine/strategy/indexPlays';
-import { BET_SPREAD_MAX } from '../engine/betting/betRamp';
+import { BET_SPREAD_MAX, shouldWalk } from '../engine/betting/betRamp';
 import { resolveRound, RoundResolution } from '../engine/blackjack/resolve';
 import {
   activeHand,
@@ -533,11 +533,33 @@ export const useShoeRunStore = create<ShoeRunState>()((set, get) => {
       if (status !== 'bet' || !spec) {
         return;
       }
+      const plural = (count: number) => `${count} unit${count === 1 ? '' : 's'}`;
+      if (spec.walk) {
+        const trueNow = tableTrueCount(runningCount, remaining());
+        const walkNow = shouldWalk(trueNow);
+        if (Math.round(requested) <= 0) {
+          // Walking: right at −2 or lower. Either way you sit down at a fresh shoe.
+          record(
+            walkNow,
+            'bet',
+            walkNow
+              ? `Right to walk — true count ${formatSigned(trueNow)}`
+              : `No need to walk at ${formatSigned(trueNow)} — the count said ${plural(expectedBetUnits(runningCount, remaining()))}`,
+          );
+          set({ shoe: createShoe(spec.deckCount, rng), runningCount: 0, hands: hands + 1 });
+          toNextHand();
+          return;
+        }
+        if (walkNow) {
+          record(false, 'bet', `True count ${formatSigned(trueNow)} — walk away at −2 or lower`);
+          deal(Math.max(1, Math.min(BET_SPREAD_MAX, Math.round(requested))));
+          return;
+        }
+      }
       const units = Math.max(1, Math.min(BET_SPREAD_MAX, Math.round(requested)));
       const ramp = expectedBetUnits(runningCount, remaining());
       const expected = expectedBet(runningCount, remaining(), hands > 0 ? lastUnits : BET_SPREAD_MAX, spec.heat);
       const right = units === expected;
-      const plural = (count: number) => `${count} unit${count === 1 ? '' : 's'}`;
       record(
         right,
         'bet',

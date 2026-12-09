@@ -2,11 +2,14 @@ import { Redirect } from 'expo-router';
 import React from 'react';
 import { GameName, trainingLevelSpec } from '../../../engine/dojo';
 import { BetterShoeScreen } from './BetterShoeScreen';
+import { BuildRampScreen } from './BuildRampScreen';
 import { ChartFillScreen } from './ChartFillScreen';
 import { CountGridScreen } from './CountGridScreen';
 import { DealItOutScreen } from './DealItOutScreen';
+import { MakeBetScreen } from './MakeBetScreen';
 import { PaintDoublesScreen } from './PaintDoublesScreen';
 import { PullApartScreen } from './PullApartScreen';
+import { RideCountScreen } from './RideCountScreen';
 import { ShoeCountScreen } from './ShoeCountScreen';
 import { SortHandsScreen } from './SortHandsScreen';
 
@@ -18,12 +21,15 @@ interface GameScreenProps {
 /** Each hands-on game's screen, by its `game` name. */
 const GAME_SCREENS: Partial<Record<GameName, React.ComponentType<GameScreenProps>>> = {
   betterShoe: BetterShoeScreen,
+  buildRamp: BuildRampScreen,
   chartFill: ChartFillScreen,
   countGrid: CountGridScreen,
   dealItOut: DealItOutScreen,
   trayGrid: CountGridScreen,
+  makeBet: MakeBetScreen,
   paintDoubles: PaintDoublesScreen,
   pullApart: PullApartScreen,
+  rideCount: RideCountScreen,
   shoeCount: ShoeCountScreen,
   sortHands: SortHandsScreen,
 };

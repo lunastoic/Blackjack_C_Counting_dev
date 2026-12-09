@@ -1,7 +1,8 @@
 import { recommendForHand } from '../../engine/strategy/recommend';
 import type { PlayerAction } from '../../engine/blackjack/rules';
 import { activeHand } from '../../engine/blackjack/round';
-import { expectedBet, expectedIndexPlay, expectedInsurance } from '../../engine/dojo';
+import { shouldWalk } from '../../engine/betting/betRamp';
+import { expectedBet, expectedIndexPlay, expectedInsurance, tableTrueCount } from '../../engine/dojo';
 import { cardsRemaining } from '../../engine/shoe/shoe';
 import { useShoeRunStore } from '../../stores/shoeRunStore';
 
@@ -24,7 +25,11 @@ export function playBossPerfectly(mapId: number, level: number): void {
         state.answer(state.question!.correct);
         break;
       case 'bet':
-        state.placeBet(expectedBet(state.runningCount, left, state.hands > 0 ? state.lastUnits : 8, spec.heat));
+        state.placeBet(
+          spec.walk && shouldWalk(tableTrueCount(state.runningCount, left))
+            ? 0
+            : expectedBet(state.runningCount, left, state.hands > 0 ? state.lastUnits : 8, spec.heat),
+        );
         break;
       case 'insurance':
         state.decideInsurance(expectedInsurance(state.runningCount, left));

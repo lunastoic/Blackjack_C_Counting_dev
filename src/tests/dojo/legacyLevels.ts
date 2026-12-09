@@ -1,4 +1,5 @@
 import type {
+  BetSizeLevel,
   CountStreamLevel,
   DeckEstimateLevel,
   TableCountLevel,
@@ -6,8 +7,8 @@ import type {
 } from '../../engine/dojo';
 
 /**
- * Levels retired from the ladder when Europa Ice was rebuilt on its new
- * games. The drills behind them are still in the engine, so their tests keep
+ * Levels retired from the ladder when Europa Ice and Ganymede were rebuilt
+ * on their new games. The drills behind them are still in the engine, so their tests keep
  * these as fixtures.
  */
 
@@ -89,4 +90,61 @@ export const EUROPA_COUNT_ALONG: TableCountLevel = {
   distractions: false,
   exam: false,
   perHand: true,
+};
+
+export const GANYMEDE_BET_THE_COUNT: BetSizeLevel = {
+  mode: 'betSize',
+  level: 1,
+  title: 'Bet the Count',
+  brief:
+    'A true count appears with the bet chart beside it: true count, minus one, from 1 to 8 units. Pick the bet. After ten right the chart hides. Two strikes.',
+  speed: 'normal',
+  halfDecks: false,
+  showRamp: true,
+  showTrueCount: true,
+  hideRampAfter: 10,
+  answerInput: 'choices',
+  streakTarget: 21,
+  strikes: 2,
+};
+
+export const GANYMEDE_RAMP_STAGES: BetSizeLevel = {
+  mode: 'betSize',
+  level: 3,
+  title: 'Ramp Stages',
+  brief:
+    'True count shown first; then the running count and decks left, so you work the bet out yourself; then half decks. Eight right per stage for a star.',
+  speed: 'normal',
+  halfDecks: false,
+  showRamp: true,
+  showTrueCount: true,
+  maxDecks: 2,
+  answerInput: 'entry',
+  stageLength: 8,
+  stages: [
+    { showTrueCount: true, maxDecks: 2, halfDecks: false },
+    { showTrueCount: false, maxDecks: 4, halfDecks: false },
+    { showTrueCount: false, maxDecks: 6, halfDecks: true },
+  ],
+  streakTarget: 16,
+  strikes: 2,
+};
+
+export const GANYMEDE_COUNT_THEN_BET: CountStreamLevel = {
+  mode: 'countStream',
+  level: 4,
+  title: 'Count, Then Bet',
+  brief:
+    'Cards stream from a four-deck shoe and no count is shown. At each pause, type your bet. Ten checks, two misses allowed.',
+  speed: 'normal',
+  deckCount: 4,
+  cardCount: 180,
+  checkpoints: 10,
+  questions: ['betUnits'],
+  questionOrder: 'alternate',
+  pass: { minCorrect: 8, maxRunningCountMisses: 2 },
+  finalCountQuestion: false,
+  answerInput: 'entry',
+  showDeckScale: false,
+  timed: true,
 };

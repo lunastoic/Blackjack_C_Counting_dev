@@ -1,3 +1,6 @@
+import { betUnitsForTrueCount } from '../../engine/betting/betRamp';
+import { chipsForAmount } from '../../engine/dojo/makeBet';
+import { rideCountLever } from '../../engine/dojo/rideCount';
 import {
   chipRushBet,
   FLIP_MAX,
@@ -12,6 +15,9 @@ import { useFlipPointStore } from '../../stores/flipPointStore';
 import { useBetterShoeStore } from '../../stores/betterShoeStore';
 import { useCountGridStore } from '../../stores/countGridStore';
 import { useDealItOutStore } from '../../stores/dealItOutStore';
+import { useBuildRampStore } from '../../stores/buildRampStore';
+import { useMakeBetStore } from '../../stores/makeBetStore';
+import { useRideCountStore } from '../../stores/rideCountStore';
 import { useChartFillStore } from '../../stores/chartFillStore';
 import { usePaintDoublesStore } from '../../stores/paintDoublesStore';
 import { usePullApartStore } from '../../stores/pullApartStore';
@@ -169,6 +175,72 @@ function playGamePerfectly(mapId: number, level: number, spec: GameLevel): numbe
           }
           game().lockIn();
           continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'buildRamp': {
+      const game = useBuildRampStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing') {
+          state.steps.forEach((step, index) => {
+            if (step.locked) {
+              return;
+            }
+            const want = betUnitsForTrueCount(step.trueCount);
+            for (let n = 0; n < 9 && game().steps[index].chips < want; n++) {
+              game().addChip(index);
+            }
+            for (let n = 0; n < 9 && game().steps[index].chips > want; n++) {
+              game().removeChip(index);
+            }
+          });
+          if (game().done()) {
+            continue;
+          }
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'makeBet': {
+      const game = useMakeBetStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 5000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && !state.judging && state.ask && state.spec) {
+          for (const chip of chipsForAmount(state.ask.amount, state.spec.chips)) {
+            state.addChip(chip);
+          }
+          game().betIt();
+          continue;
+        }
+        jest.advanceTimersByTime(100);
+      }
+      return game().stars;
+    }
+    case 'rideCount': {
+      const game = useRideCountStore.getState;
+      game().load(mapId, level);
+      game().begin();
+      while (!over(game().status) && guard++ < 20000) {
+        const state = game();
+        if (gameBeat(state)) {
+          continue;
+        }
+        if (state.status === 'playing' && state.spec) {
+          state.setLever(rideCountLever(state.trueCount, state.spec.walkAt));
         }
         jest.advanceTimersByTime(100);
       }

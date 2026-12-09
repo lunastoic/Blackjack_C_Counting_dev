@@ -26,18 +26,21 @@ const ASK: Readonly<Record<QuestionKind, string>> = {
 };
 
 /** The reel's range for each kind of answer. */
-function reelRange(kind: QuestionKind): { min: number; max: number; step: number } {
+function reelRange(kind: QuestionKind, walk: boolean): { min: number; max: number; step: number } {
   switch (kind) {
     case 'decksRemaining':
       return { min: 0.5, max: 8, step: 0.5 };
     case 'betUnits':
-      return { min: 1, max: 8, step: 1 };
+      return { min: walk ? 0 : 1, max: 8, step: 1 };
     default:
       return { min: -30, max: 30, step: 1 };
   }
 }
 
 function formatAnswer(kind: QuestionKind, value: number): string {
+  if (kind === 'betUnits' && value === 0) {
+    return 'WALK';
+  }
   if (kind === 'decksRemaining' || kind === 'betUnits') {
     return String(value);
   }
@@ -81,7 +84,7 @@ export function ShoeCountScreen({ mapId, level }: ShoeCountScreenProps) {
   const dealt = frame ? Math.round((frame.cardsDrawn / totalCards) * 100) : 0;
   const seats = spec?.seats ?? 3;
   const cardWidth = Math.min(44, Math.floor((width - 48) / (seats * 2.1)));
-  const range = reelRange(askKind);
+  const range = reelRange(askKind, spec?.walk === true);
 
   let note: React.ReactNode = <SimpleNote> </SimpleNote>;
   if (phase === 'asking' && stop) {

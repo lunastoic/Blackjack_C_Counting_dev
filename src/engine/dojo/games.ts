@@ -83,6 +83,8 @@ export interface ShoeCountLevel extends GameBase {
   readonly checkAsks: readonly QuestionKind[];
   /** The final stop lands at a random card between these shares of the shoe. */
   readonly finalZone: { readonly min: number; readonly max: number };
+  /** A bet asked at a true count of −2 or lower is WALK (answered as 0 units). */
+  readonly walk?: boolean;
 }
 
 /**
@@ -132,8 +134,54 @@ export interface CountGridLevel extends GameBase {
   }[];
 }
 
+/**
+ * Build the Ramp: a step for each true count. Stack chips on every step
+ * until each holds its bet (true count take one off, 1 to 8 units), then
+ * tap DONE. One ramp per star.
+ */
+export interface BuildRampLevel extends GameBase {
+  readonly game: 'buildRamp';
+  /** One ramp per star: the true counts on its steps, and whether they come shuffled. */
+  readonly stages: readonly { readonly from: number; readonly to: number; readonly shuffled: boolean }[];
+}
+
+/**
+ * Make the Bet: a bankroll and a true count. One unit is the bankroll
+ * ÷ 1,000; push real chip colours into the circle until the money is right.
+ */
+export interface MakeBetLevel extends GameBase {
+  readonly game: 'makeBet';
+  readonly perStage: number;
+  /** One per star: the bankrolls a bet may be asked on. */
+  readonly stages: readonly { readonly bankrolls: readonly number[] }[];
+  /** Chip values on offer, in dollars, lowest first. */
+  readonly chips: readonly number[];
+}
+
+/**
+ * Ride the Count: the true count moves across the screen like a line on a
+ * chart. Slide the bet lever so the bet always matches it; at `walkAt` or
+ * lower the right place for the lever is WALK.
+ */
+export interface RideCountLevel extends GameBase {
+  readonly game: 'rideCount';
+  /** How long one ride (one star) lasts. */
+  readonly rideMs: number;
+  /** Share of the ride the lever must be in step for the ride to count. */
+  readonly inStepShare: number;
+  /** Out of step for this long in one go is a strike. */
+  readonly strikeAfterMs: number;
+  /** True count at or under which the bet is to walk away. */
+  readonly walkAt: number;
+  /** How often the count moves, per star: slower first. */
+  readonly stepMs: readonly number[];
+}
+
 export type GameLevel =
   | BetterShoeLevel
+  | BuildRampLevel
+  | MakeBetLevel
+  | RideCountLevel
   | DealItOutLevel
   | CountGridLevel
   | ChartFillLevel
@@ -147,12 +195,16 @@ export type GameName = GameLevel['game'];
 /** Stages (one per star) a game runs through. */
 export function gameStageCount(spec: GameLevel): number {
   switch (spec.game) {
+    case 'buildRamp':
+    case 'makeBet':
     case 'betterShoe':
     case 'countGrid':
     case 'trayGrid':
       return spec.stages.length;
     case 'dealItOut':
       return spec.decksByStage.length;
+    case 'rideCount':
+      return spec.stepMs.length;
     case 'chartFill':
       return spec.boards.length;
     case 'paintDoubles':

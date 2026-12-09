@@ -16,7 +16,12 @@ import { seededRng } from '../../engine/shoe/rng';
 import { createDefaultSave } from '../../persistence/defaults';
 import { __resetPersistenceForTests } from '../../persistence/hydrate';
 import { useShoeRunStore } from '../../stores/shoeRunStore';
-import { EUROPA_DECKS_LEFT, EUROPA_DIVISION_STAGES, EUROPA_LIVE_TRUE_COUNT } from './legacyLevels';
+import {
+  EUROPA_DECKS_LEFT,
+  EUROPA_DIVISION_STAGES,
+  EUROPA_LIVE_TRUE_COUNT,
+  GANYMEDE_BET_THE_COUNT,
+} from './legacyLevels';
 import { playMiniGamePerfectly } from './miniGameHelpers';
 import { playBossPerfectly } from './shoeRunHelpers';
 import { playCancelGridPerfectly } from './cancelGridHelpers';
@@ -388,7 +393,7 @@ describe('training store — streak drills', () => {
   it('strikes taper by difficulty — three easy, two medium, one hard: a second miss on map 6 ends the run', () => {
     store().load(1, 1);
     expect(store().spec).toMatchObject({ streakTarget: 21, strikes: 3 });
-    store().load(4, 1);
+    store().loadPractice(GANYMEDE_BET_THE_COUNT);
     expect(store().spec).toMatchObject({ streakTarget: 21, strikes: 2 });
     store().begin();
     for (let miss = 1; miss <= 2; miss++) {
