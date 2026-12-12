@@ -44,6 +44,8 @@ export interface ShellSpec {
   readonly unit: string;
   /** Misses a run survives; 0 draws no strike dots. */
   readonly strikes: number;
+  /** The dots' label when it is not STRIKES. */
+  readonly strikesLabel?: string;
 }
 
 /**
@@ -268,6 +270,7 @@ export function SimpleLevelShell({
           stars={stars}
           strikesUsed={misses}
           strikes={spec.strikes}
+          strikesLabel={spec.strikesLabel}
           right={progressRight}
         />
       )}

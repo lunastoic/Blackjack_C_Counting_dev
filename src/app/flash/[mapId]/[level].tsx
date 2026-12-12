@@ -1,12 +1,15 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { GameLevelScreen } from '../../../components/training/games/GameLevelScreen';
-import { CancelGridScreen } from '../../../components/training/CancelGridScreen';
-import { ChipRushScreen } from '../../../components/training/ChipRushScreen';
-import { ShoeRunScreen } from '../../../components/training/ShoeRunScreen';
 import { TrainingLevelScreen } from '../../../components/training/TrainingLevelScreen';
 import { FLASH_LEVELS_PER_MAP, isFlashLevel, isGateLevel, pendingGate, trainingLevelSpec } from '../../../engine/dojo';
 import { mapById } from '../../../engine/betting/casino';
+import { SimpleCancelGridScreen } from '../../../components/training/simple/SimpleCancelGridScreen';
+import { SimpleChipRushScreen } from '../../../components/training/simple/SimpleChipRushScreen';
+import { SimpleStreamScreen } from '../../../components/training/simple/SimpleStreamScreen';
+import { SimpleHighRollerScreen } from '../../../components/training/simple/SimpleHighRollerScreen';
+import { SimpleTableScreen } from '../../../components/training/simple/SimpleTableScreen';
+import { SimpleStreakScreen } from '../../../components/training/simple/SimpleStreakScreen';
 import { useDojoStore } from '../../../stores/dojoStore';
 import { FLASH_DEBUG_AVAILABLE, useFlashDebugStore } from '../../../stores/flashDebugStore';
 import { useProgressionStore } from '../../../stores/progressionStore';
@@ -42,19 +45,31 @@ export default function FlashLevelRoute() {
   const mode = trainingLevelSpec(mapId, level).mode;
   // A shoe the trainee plays (the bosses, Luna's table night) is not a drill.
   if (mode === 'shoeRun') {
-    return <ShoeRunScreen mapId={mapId} level={level} />;
+    return <SimpleTableScreen mapId={mapId} level={level} />;
   }
   // Luna Luxe's Cancel Out is a board of cards, not a question stream.
   if (mode === 'cancelGrid') {
-    return <CancelGridScreen mapId={mapId} level={level} />;
+    return <SimpleCancelGridScreen mapId={mapId} level={level} />;
   }
   // The other mini-games: each is a board of its own, not a question stream.
   if (mode === 'chipRush') {
-    return <ChipRushScreen mapId={mapId} level={level} />;
+    return <SimpleChipRushScreen mapId={mapId} level={level} />;
   }
   // The hands-on games of maps 2–6, each in the simple level shell.
   if (mode === 'game') {
     return <GameLevelScreen mapId={mapId} level={level} />;
+  }
+  // One card or one group at a time (Luna's Card Values and Card Groups).
+  if (mode === 'cardValue' || mode === 'cardGroup') {
+    return <SimpleStreakScreen mapId={mapId} level={level} />;
+  }
+  // A stream of cards with count checks (Luna's Card Rain and Zero Hero).
+  if (mode === 'countStream') {
+    return <SimpleStreamScreen mapId={mapId} level={level} />;
+  }
+  // A table that plays itself and asks for the bet (Ganymede's High Roller).
+  if (mode === 'tableCount') {
+    return <SimpleHighRollerScreen mapId={mapId} level={level} />;
   }
   return <TrainingLevelScreen mapId={mapId} level={level} />;
 }

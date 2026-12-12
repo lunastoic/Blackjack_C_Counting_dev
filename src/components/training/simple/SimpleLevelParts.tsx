@@ -65,6 +65,8 @@ interface SimpleProgressLineProps {
   readonly stars: number;
   readonly strikesUsed: number;
   readonly strikes: number;
+  /** The dots' label (default STRIKES): MISSES on levels that forgive a wrong count. */
+  readonly strikesLabel?: string;
   /** In place of the strike dots: a label and value, e.g. RIGHT 100%. */
   readonly right?: { readonly label: string; readonly value: string };
 }
@@ -76,6 +78,7 @@ export function SimpleProgressLine({
   stars,
   strikesUsed,
   strikes,
+  strikesLabel = 'STRIKES',
   right,
 }: SimpleProgressLineProps) {
   return (
@@ -102,7 +105,7 @@ export function SimpleProgressLine({
           accessibilityRole="image"
           accessibilityLabel={`Strikes ${Math.min(strikesUsed, strikes)} of ${strikes}`}
         >
-          <Text style={styles.kicker}>STRIKES</Text>
+          <Text style={styles.kicker}>{strikesLabel}</Text>
           {Array.from({ length: strikes }, (_, index) => (
             <View key={index} style={[styles.strike, index < strikesUsed && styles.strikeOn]} />
           ))}
