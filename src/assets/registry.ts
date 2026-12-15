@@ -269,6 +269,16 @@ export const MAP_DEPTH_ART: Record<string, number> = {
   kepler: require('../../assets/maps/depth/kepler.jpg'),
 };
 
+/** The same scenes with the table closed: casino dimmed, sign unlit, a lock over the doors. */
+export const MAP_DEPTH_LOCKED_ART: Record<string, number> = {
+  'luna-luxe': require('../../assets/maps/depth/luna-luxe-locked.jpg'),
+  inferno: require('../../assets/maps/depth/inferno-locked.jpg'),
+  europa: require('../../assets/maps/depth/europa-locked.jpg'),
+  ganymede: require('../../assets/maps/depth/ganymede-locked.jpg'),
+  titan: require('../../assets/maps/depth/titan-locked.jpg'),
+  kepler: require('../../assets/maps/depth/kepler-locked.jpg'),
+};
+
 export const appAssets = {
   branding: {
     /** 600×160 title art from the original AppAssets catalog. */

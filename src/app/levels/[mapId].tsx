@@ -28,7 +28,6 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appAssets, MAP_ART, MODERN_TABLE_FELTS } from '../../assets/registry';
 import {
-  ArcadeButton,
   ArcadeMarquee,
   arcadeShadow,
   ArcadeSquare,
@@ -86,8 +85,6 @@ const MODERN_CARD_MAX_HEIGHT = 720;
 /** The card's ink base shows this far below its face. */
 const MODERN_CARD_DROP = 6;
 const MODERN_CARD_OUTLINE = 3;
-/** How much of the face's foot the Play Table button covers. */
-const MODERN_FOOT_COVER = 86;
 
 /** Unlock reveal: the screen settles, the new card slides to centre… */
 const REVEAL_SCROLL_DELAY_MS = 350;
@@ -682,7 +679,7 @@ function MapCard({
         <View style={styles.cardModernBase} />
         <View style={[styles.cardModernFace, { height }]}>
           {/* The painted scene fills the face; its chips are the levels, laid live on top. */}
-          <DepthScene map={map} width={faceWidth} height={faceHeight} footInset={MODERN_FOOT_COVER} />
+          <DepthScene map={map} width={faceWidth} height={faceHeight} tableOpen={tableOpen && !locked} />
           {!locked ? (
             <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
               <DepthLevelPath
@@ -695,7 +692,8 @@ function MapCard({
                 onSelect={onSelectLevel}
                 interactive={stage === 'open'}
                 unlockAll={unlockAll}
-                footInset={MODERN_FOOT_COVER}
+                tableOpen={tableOpen}
+                onTable={tableOpen ? onTable : explainTable}
               />
             </Animated.View>
           ) : null}
@@ -756,36 +754,6 @@ function MapCard({
           {/* The scene shows through between the marquee and the button. */}
           <View style={styles.pathWrapModern} pointerEvents="none" />
 
-          {!locked ? (
-            <Animated.View style={[styles.footModern, contentStyle]} pointerEvents="box-none">
-              {tableOpen ? (
-                <ArcadeButton
-                  label="Play Table"
-                  leading="▶"
-                  sublabel={`max bet ${formatChips(map.maxBet)}`}
-                  variant="gold"
-                  size="large"
-                  disabled={!playable}
-                  dimDisabled={false}
-                  onPress={onTable}
-                  accessibilityLabel={`Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`}
-                />
-              ) : (
-                <ArcadeButton
-                  label="Table Locked"
-                  leading={<Ionicons name="lock-closed" size={20} color={colors.arcadeInk} />}
-                  sublabel={`clear ${toGo} to open`}
-                  variant="gold"
-                  size="large"
-                  disabled={stage !== 'open'}
-                  dimDisabled={false}
-                  onPress={explainTable}
-                  style={styles.tableLockedModern}
-                  accessibilityLabel={`${map.name} table locked. Clear ${toGo} to open it.`}
-                />
-              )}
-            </Animated.View>
-          ) : null}
         </View>
 
         {reward ? (
@@ -1271,12 +1239,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
     marginTop: 14,
-  },
-  footModern: {
-    height: 84,
-    justifyContent: 'flex-end',
-    paddingHorizontal: spacing.md,
-    paddingBottom: 10,
   },
   lockPaneModern: {
     backgroundColor: colors.overlay,

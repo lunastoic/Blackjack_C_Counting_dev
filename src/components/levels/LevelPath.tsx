@@ -12,10 +12,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { CHIP_SETS, LEVEL_ART, MAP_DEPTH_ART, REWARD_ART } from '../../assets/registry';
-import { DEPTH_MAPS, depthSceneFrame } from '../../constants/depthMaps';
+import { CHIP_SETS, LEVEL_ART, MAP_DEPTH_ART, MAP_DEPTH_LOCKED_ART, REWARD_ART } from '../../assets/registry';
+import { DEPTH_MAPS, DEPTH_TABLE_DOOR, DEPTH_TABLE_HIT, depthSceneFrame } from '../../constants/depthMaps';
 import { CasinoMap } from '../../engine/betting/casino';
 import {
+  FLASH_LEVELS_PER_MAP,
   FlashProgress,
   flashLevelKey,
   flashStars,
@@ -35,6 +36,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { colors, fonts, fontSizes, fontWeights, radii, shadows, spacing } from '../../theme';
 import { ArcadeBadge, ArcadeFlag, arcadeShadow } from '../arcade';
 import { PressableScale } from '../common/PressableScale';
+import { formatChips } from '../../utils/format';
 
 /**
  * Horizontal centre of each node as a fraction of the path width. The trail
@@ -641,14 +643,16 @@ interface DepthSceneProps {
   readonly height: number;
   /** Height of whatever covers the foot of the face (the play button): the levels stay above it. */
   readonly footInset?: number;
+  /** False shows the casino with its table closed: dimmed, sign unlit, a lock over the doors. */
+  readonly tableOpen?: boolean;
 }
 
 /** The painted scene of a casino's level map, covering a card face of this size. */
-export function DepthScene({ map, width, height, footInset = 0 }: DepthSceneProps) {
+export function DepthScene({ map, width, height, footInset = 0, tableOpen = true }: DepthSceneProps) {
   const frame = depthSceneFrame(width, height, footInset);
   return (
     <Image
-      source={MAP_DEPTH_ART[map.artKey]}
+      source={(tableOpen ? MAP_DEPTH_ART : MAP_DEPTH_LOCKED_ART)[map.artKey]}
       style={{ position: 'absolute', left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
       contentFit="fill"
       accessibilityIgnoresInvertColors
@@ -660,6 +664,10 @@ type DepthLevelPathProps = Omit<ModernLevelPathProps, 'unlockAll'> & {
   readonly unlockAll?: boolean;
   /** The same inset its `DepthScene` was given. */
   readonly footInset?: number;
+  /** The casino building is the way into the table: lit and pulsing when open. */
+  readonly tableOpen?: boolean;
+  /** A tap on the casino's sign and doors — open or locked; the caller decides what happens. */
+  readonly onTable?: () => void;
 };
 
 /**
@@ -678,6 +686,8 @@ export function DepthLevelPath({
   interactive,
   unlockAll = false,
   footInset = 0,
+  tableOpen = false,
+  onTable,
 }: DepthLevelPathProps) {
   const layout = DEPTH_MAPS[map.artKey];
   const levels = trainingLevelsForMap(map.id);
@@ -692,6 +702,9 @@ export function DepthLevelPath({
 
   return (
     <View style={{ width, height }}>
+      {onTable ? (
+        <DepthTableDoor map={map} frame={frame} open={tableOpen} disabled={!interactive} onPress={onTable} />
+      ) : null}
       {rewardsOpened && onReward
         ? REWARD_SLOTS.map((slot, index) => {
             const at = layout.rewards[index];
@@ -742,6 +755,78 @@ export function DepthLevelPath({
         );
       })}
     </View>
+  );
+}
+
+interface DepthTableDoorProps {
+  readonly map: CasinoMap;
+  readonly frame: { readonly scale: number; readonly left: number; readonly top: number };
+  readonly open: boolean;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+}
+
+/**
+ * The tap target over the casino's sign and doors. The sign, glow and lock are
+ * painted into the scene; this adds the touch, and two gold rings that breathe
+ * round the doors while the table is open.
+ */
+function DepthTableDoor({ map, frame, open, disabled, onPress }: DepthTableDoorProps) {
+  const reducedMotion = useReducedMotion();
+  const breath = useSharedValue(0);
+  useEffect(() => {
+    if (open && !reducedMotion) {
+      breath.set(
+        withRepeat(withTiming(1, { duration: MODERN_BREATH_MS, easing: Easing.inOut(Easing.sin) }), -1, true),
+      );
+    } else {
+      cancelAnimation(breath);
+      breath.set(open ? 0.6 : 0);
+    }
+    return () => cancelAnimation(breath);
+  }, [open, reducedMotion, breath]);
+  const squash = DEPTH_TABLE_DOOR.ry / DEPTH_TABLE_DOOR.rx;
+  const innerStyle = useAnimatedStyle(() => ({
+    opacity: 0.55 + breath.value * 0.45,
+    transform: [{ scaleX: 1 + breath.value * 0.1 }, { scaleY: (1 + breath.value * 0.1) * squash }],
+  }));
+  const outerStyle = useAnimatedStyle(() => ({
+    opacity: 0.2 + breath.value * 0.35,
+    transform: [{ scaleX: 1.38 + breath.value * 0.14 }, { scaleY: (1.38 + breath.value * 0.14) * squash }],
+  }));
+  const hit = {
+    left: frame.left + DEPTH_TABLE_HIT.x * frame.scale,
+    top: frame.top + DEPTH_TABLE_HIT.y * frame.scale,
+    width: DEPTH_TABLE_HIT.width * frame.scale,
+    height: DEPTH_TABLE_HIT.height * frame.scale,
+  };
+  const ringSize = DEPTH_TABLE_DOOR.rx * 2 * frame.scale;
+  const ring = {
+    position: 'absolute' as const,
+    left: (DEPTH_TABLE_DOOR.x - DEPTH_TABLE_HIT.x) * frame.scale - ringSize / 2,
+    top: (DEPTH_TABLE_DOOR.y - DEPTH_TABLE_HIT.y) * frame.scale - ringSize / 2,
+    width: ringSize,
+    height: ringSize,
+    borderRadius: ringSize / 2,
+  };
+  return (
+    <PressableScale
+      accessibilityLabel={
+        open
+          ? `Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`
+          : `${map.name} blackjack table, locked. Opens after level ${FLASH_LEVELS_PER_MAP}.`
+      }
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.depthTable, hit]}
+    >
+      {open ? (
+        <>
+          <Animated.View pointerEvents="none" style={[ring, styles.depthTableRingOuter, outerStyle]} />
+          <Animated.View pointerEvents="none" style={[ring, styles.depthTableRing, innerStyle]} />
+        </>
+      ) : null}
+    </PressableScale>
   );
 }
 
@@ -1574,6 +1659,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
+  },
+  depthTable: {
+    position: 'absolute',
+  },
+  depthTableRing: {
+    borderWidth: 2,
+    borderColor: '#FFE27A',
+    shadowColor: colors.arcadeGlow,
+    shadowOpacity: 1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  depthTableRingOuter: {
+    borderWidth: 1.5,
+    borderColor: '#FFE27A',
   },
   depthHalo: {
     borderWidth: 5,
