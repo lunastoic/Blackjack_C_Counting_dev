@@ -2,7 +2,7 @@
  * The shadow-box level maps: one painted scene per casino (rendered from the
  * approved mock-ups by scripts/level-art/depth_scenes.py) with the six chips,
  * the trail and the casino's table sign baked in — once with the table open
- * (lit sign, glowing doors) and once locked (dim casino, a lock on the doors). Coordinates are in the scene's own 365 × 700 space;
+ * (lit sign, glowing doors) and once locked (dim casino, unlit sign; the app adds its lock icon). Coordinates are in the scene's own 365 × 700 space;
  * the app lays the live level names, stars and tap targets over them.
  */
 export const DEPTH_SCENE_WIDTH = 365;
@@ -59,6 +59,8 @@ export const DEPTH_MAPS: Readonly<Record<string, DepthMapLayout>> = {
  */
 export const DEPTH_TABLE_HIT = { x: 92, y: 178, width: 180, height: 96 } as const;
 export const DEPTH_TABLE_DOOR = { x: 182, y: 256, rx: 24, ry: 18 } as const;
+/** The closed table's lock icon: over the doors and the foot of the sign. */
+export const DEPTH_TABLE_LOCK = { x: 182, y: 240, size: 68 } as const;
 
 export interface DepthSceneFrame {
   /** Screen points per scene unit. */

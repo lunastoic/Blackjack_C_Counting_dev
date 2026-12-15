@@ -12,8 +12,15 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { CHIP_SETS, LEVEL_ART, MAP_DEPTH_ART, MAP_DEPTH_LOCKED_ART, REWARD_ART } from '../../assets/registry';
-import { DEPTH_MAPS, DEPTH_TABLE_DOOR, DEPTH_TABLE_HIT, depthSceneFrame } from '../../constants/depthMaps';
+import {
+  appAssets,
+  CHIP_SETS,
+  LEVEL_ART,
+  MAP_DEPTH_ART,
+  MAP_DEPTH_LOCKED_ART,
+  REWARD_ART,
+} from '../../assets/registry';
+import { DEPTH_MAPS, DEPTH_TABLE_DOOR, DEPTH_TABLE_HIT, DEPTH_TABLE_LOCK, depthSceneFrame } from '../../constants/depthMaps';
 import { CasinoMap } from '../../engine/betting/casino';
 import {
   FLASH_LEVELS_PER_MAP,
@@ -767,9 +774,9 @@ interface DepthTableDoorProps {
 }
 
 /**
- * The tap target over the casino's sign and doors. The sign, glow and lock are
- * painted into the scene; this adds the touch, and two gold rings that breathe
- * round the doors while the table is open.
+ * The tap target over the casino's sign and doors. The sign and glow are
+ * painted into the scene; this adds the touch, two gold rings that breathe
+ * round the doors while the table is open, and the lock icon while it is closed.
  */
 function DepthTableDoor({ map, frame, open, disabled, onPress }: DepthTableDoorProps) {
   const reducedMotion = useReducedMotion();
@@ -825,7 +832,19 @@ function DepthTableDoor({ map, frame, open, disabled, onPress }: DepthTableDoorP
           <Animated.View pointerEvents="none" style={[ring, styles.depthTableRingOuter, outerStyle]} />
           <Animated.View pointerEvents="none" style={[ring, styles.depthTableRing, innerStyle]} />
         </>
-      ) : null}
+      ) : (
+        <Image
+          source={appAssets.icons.lock}
+          style={{
+            position: 'absolute',
+            left: (DEPTH_TABLE_LOCK.x - DEPTH_TABLE_HIT.x - DEPTH_TABLE_LOCK.size / 2) * frame.scale,
+            top: (DEPTH_TABLE_LOCK.y - DEPTH_TABLE_HIT.y - DEPTH_TABLE_LOCK.size / 2) * frame.scale,
+            width: DEPTH_TABLE_LOCK.size * frame.scale,
+            height: DEPTH_TABLE_LOCK.size * frame.scale,
+          }}
+          contentFit="contain"
+        />
+      )}
     </PressableScale>
   );
 }

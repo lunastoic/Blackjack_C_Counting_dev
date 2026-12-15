@@ -269,7 +269,7 @@ export const MAP_DEPTH_ART: Record<string, number> = {
   kepler: require('../../assets/maps/depth/kepler.jpg'),
 };
 
-/** The same scenes with the table closed: casino dimmed, sign unlit, a lock over the doors. */
+/** The same scenes with the table closed: casino dimmed, sign unlit, doors dark. */
 export const MAP_DEPTH_LOCKED_ART: Record<string, number> = {
   'luna-luxe': require('../../assets/maps/depth/luna-luxe-locked.jpg'),
   inferno: require('../../assets/maps/depth/inferno-locked.jpg'),

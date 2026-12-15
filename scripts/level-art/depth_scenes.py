@@ -1,7 +1,7 @@
 """Render the shadow-box level-map scenes (canvas mock-ups in depth-src/) to
 assets/maps/depth/<artKey>.jpg (table open: lit "Blackjack Table" sign, glowing
-doors) and <artKey>-locked.jpg (casino dimmed, unlit sign, big lock over the
-doors), and print the chip / reward coordinates used by
+doors) and <artKey>-locked.jpg (casino dimmed, unlit sign, dark doors; the
+app draws its lock icon over them), and print the chip / reward coordinates used by
 src/constants/depthMaps.ts. The level names and stars are stripped: the app
 draws those live. Needs Google Chrome and Pillow.
 
@@ -41,13 +41,6 @@ SIGNS = {
     'f': dict(path='M100 236 V197 H110 L117 187 L124 197 H170 L182 183 L194 197 H240 L247 187 L254 197 H264 V236Z', fill='#120E08', fill2='#2E2208', rim='#FFD23F', glow='#FFD23F', t1='#FFE27A', t2='#FFF6DC', bulb='#FFF1B0',
               extra='<circle cx="117" cy="186" r="1.8" fill="#FFD23F" stroke="#2B1D05" stroke-width=".6"/><circle cx="182" cy="182" r="2.2" fill="#FFD23F" stroke="#2B1D05" stroke-width=".6"/><circle cx="247" cy="186" r="1.8" fill="#FFD23F" stroke="#2B1D05" stroke-width=".6"/>'),
 }
-BIG_LOCK = ('<g transform="translate(182 241) scale(3.2)">'
-            '<path d="M-4 -1 V-5 a4 4 0 0 1 8 0 V-1" fill="none" stroke="#2B1D05" stroke-width="3.4"/>'
-            '<path d="M-4 -1 V-5 a4 4 0 0 1 8 0 V-1" fill="none" stroke="#F3ECD9" stroke-width="2.2"/>'
-            '<rect x="-6.5" y="-.9" width="13" height="10" rx="2" fill="#2B1D05" opacity=".55"/>'
-            '<rect x="-6.5" y="-1.5" width="13" height="10" rx="2" fill="#F2C445" stroke="#2B1D05" stroke-width="1"/>'
-            '<rect x="-5.4" y="5.6" width="10.8" height="1.9" rx=".9" fill="#C9971F"/>'
-            '<circle cx="0" cy="2.6" r="1.5" fill="#2B1D05"/><rect x="-.6" y="2.6" width="1.2" height="3" fill="#2B1D05"/></g>')
 
 
 def mix(a, b, t):
@@ -92,7 +85,7 @@ def sign(p, lit):
 
 
 def with_table(svg, p, lit):
-    """Adds the table sign to a scene: open (lit sign, glowing doors) or locked (dim casino, big lock)."""
+    """Adds the table sign to a scene: open (lit sign, glowing doors) or locked (dim casino, unlit sign)."""
     door = DOORS[p]
     if lit:
         rim = '#F2C445' if p == 'a' else SIGNS[p]['rim']
@@ -108,7 +101,7 @@ def with_table(svg, p, lit):
         svg = svg[:i] + f'<g filter="url(#{p}Dim)">' + svg[i:j] + '</g>' + svg[j:]
         over = (f'<defs><filter id="{p}Dim" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'
                 '<feColorMatrix type="matrix" values=".50 .08 .04 0 0  .05 .50 .05 0 0  .05 .09 .56 0 0  0 0 0 1 0"/></filter></defs>'
-                f'<g><path d="{door}" fill="#0A0B12"/>{sign(p, False)}{BIG_LOCK}</g>')
+                f'<g><path d="{door}" fill="#0A0B12"/>{sign(p, False)}</g>')
     fg = f'<g filter="url(#{p}12b2)">'
     assert svg.count(fg) == 1, p
     return svg.replace(fg, over + fg)
