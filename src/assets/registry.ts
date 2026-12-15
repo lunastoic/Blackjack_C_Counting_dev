@@ -259,6 +259,16 @@ export const MAP_ART: Record<string, number> = {
   kepler: require('../../assets/maps/kepler.png'),
 };
 
+/** The shadow-box level-map scenes (chips and trail baked in), keyed like MAP_ART. */
+export const MAP_DEPTH_ART: Record<string, number> = {
+  'luna-luxe': require('../../assets/maps/depth/luna-luxe.jpg'),
+  inferno: require('../../assets/maps/depth/inferno.jpg'),
+  europa: require('../../assets/maps/depth/europa.jpg'),
+  ganymede: require('../../assets/maps/depth/ganymede.jpg'),
+  titan: require('../../assets/maps/depth/titan.jpg'),
+  kepler: require('../../assets/maps/depth/kepler.jpg'),
+};
+
 export const appAssets = {
   branding: {
     /** 600×160 title art from the original AppAssets catalog. */

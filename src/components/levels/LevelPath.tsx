@@ -11,7 +11,8 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { CHIP_SETS, LEVEL_ART, REWARD_ART } from '../../assets/registry';
+import { CHIP_SETS, LEVEL_ART, MAP_DEPTH_ART, REWARD_ART } from '../../assets/registry';
+import { DEPTH_MAPS, depthSceneFrame } from '../../constants/depthMaps';
 import { CasinoMap } from '../../engine/betting/casino';
 import {
   FlashProgress,
@@ -618,6 +619,248 @@ function ModernLevelPath({
   );
 }
 
+/** A chip's top face in the scene, before perspective scale: half-width and half-height. */
+const DEPTH_CHIP_RX = 38;
+const DEPTH_CHIP_RY = 16.5;
+/** The chip's side shows this far under its top face. */
+const DEPTH_CHIP_SIDE = 8;
+/** The level name starts this far under the chip's centre. */
+const DEPTH_LABEL_DROP = 26;
+const DEPTH_LABEL_WIDTH = 130;
+const DEPTH_LABEL_SIZE = 10.5;
+const DEPTH_REWARD = 30;
+
+interface DepthSceneProps {
+  readonly map: CasinoMap;
+  readonly width: number;
+  readonly height: number;
+  /** Height of whatever covers the foot of the face (the play button): the levels stay above it. */
+  readonly footInset?: number;
+}
+
+/** The painted scene of a casino's level map, covering a card face of this size. */
+export function DepthScene({ map, width, height, footInset = 0 }: DepthSceneProps) {
+  const frame = depthSceneFrame(width, height, footInset);
+  return (
+    <Image
+      source={MAP_DEPTH_ART[map.artKey]}
+      style={{ position: 'absolute', left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
+      contentFit="fill"
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
+
+type DepthLevelPathProps = Omit<ModernLevelPathProps, 'unlockAll'> & {
+  readonly unlockAll?: boolean;
+  /** The same inset its `DepthScene` was given. */
+  readonly footInset?: number;
+};
+
+/**
+ * The live layer over a `DepthScene`: each baked chip gets its level name,
+ * stars, tap target, lock shade and START marker, and the two mystery
+ * rewards sit on the trail. Lay it over a scene of the same width and height.
+ */
+export function DepthLevelPath({
+  map,
+  progress,
+  rewardsOpened,
+  onReward,
+  width,
+  height,
+  onSelect,
+  interactive,
+  unlockAll = false,
+  footInset = 0,
+}: DepthLevelPathProps) {
+  const layout = DEPTH_MAPS[map.artKey];
+  const levels = trainingLevelsForMap(map.id);
+  const frame = depthSceneFrame(width, height, footInset);
+  const nextLevel = interactive ? nextFlashLevel(progress, map.id) : null;
+  if (!layout) {
+    return null;
+  }
+  const rewardSize = Math.round(DEPTH_REWARD * frame.scale);
+
+  return (
+    <View style={{ width, height }}>
+      {rewardsOpened && onReward
+        ? REWARD_SLOTS.map((slot, index) => {
+            const at = layout.rewards[index];
+            if (!at) {
+              return null;
+            }
+            const center = { x: frame.left + at.x * frame.scale, y: frame.top + at.y * frame.scale };
+            // The pill runs away from the chip above it, whose name and stars hang down beside the reward.
+            const above = layout.chips[REWARD_LEVEL[slot]];
+            const side = above ? (above.x < at.x ? 'right' : 'left') : center.x < width / 2 ? 'right' : 'left';
+            const room = side === 'right' ? width - center.x : center.x;
+            const state = rewardState(progress, rewardsOpened, map.id, slot);
+            return (
+              <RewardNode
+                key={`reward-${slot}`}
+                mapId={map.id}
+                slot={slot}
+                state={state}
+                center={center}
+                size={rewardSize}
+                pathWidth={width}
+                labelSide={side}
+                pill={state === 'ready'}
+                labelWidth={Math.max(0, Math.min(REWARD_LABEL_MAX, Math.floor(room - rewardSize / 2 - REWARD_LABEL_GAP)))}
+                onPress={() => onReward(slot)}
+              />
+            );
+          })
+        : null}
+      {levels.map((spec) => {
+        const chip = layout.chips[spec.level - 1];
+        if (!chip) {
+          return null;
+        }
+        return (
+          <DepthLevelNode
+            key={spec.level}
+            level={spec.level}
+            title={spec.title}
+            state={levelNodeState(progress, map.id, spec.level, interactive, unlockAll)}
+            isStart={spec.level === nextLevel}
+            stars={flashStars(progress, map.id, spec.level)}
+            center={{ x: frame.left + chip.x * frame.scale, y: frame.top + chip.y * frame.scale }}
+            unit={chip.scale * frame.scale}
+            onPress={() => onSelect(spec.level)}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+interface DepthLevelNodeProps {
+  readonly level: number;
+  readonly title: string;
+  readonly state: LevelNodeState;
+  readonly isStart: boolean;
+  readonly stars: number;
+  /** Centre of the chip's top face, in the card's points. */
+  readonly center: Point;
+  /** Points per chip unit: the scene's scale times the chip's perspective scale. */
+  readonly unit: number;
+  readonly onPress: () => void;
+}
+
+function DepthLevelNode({ level, title, state, isStart, stars, center, unit, onPress }: DepthLevelNodeProps) {
+  const locked = state === 'locked';
+  const reducedMotion = useReducedMotion();
+  const faceWidth = DEPTH_CHIP_RX * 2 * unit;
+  const faceHeight = DEPTH_CHIP_RY * 2 * unit;
+  const hitWidth = faceWidth + 8;
+  const hitHeight = faceHeight + DEPTH_CHIP_SIDE * unit + 8;
+  const fontSize = Math.max(10, Math.round(DEPTH_LABEL_SIZE * unit * 10) / 10);
+
+  // The level to play next: a gold ring breathes round its chip.
+  const breath = useSharedValue(0);
+  useEffect(() => {
+    if (isStart && !reducedMotion) {
+      breath.set(
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: MODERN_BREATH_MS, easing: Easing.inOut(Easing.sin) }),
+            withTiming(0, { duration: MODERN_BREATH_MS, easing: Easing.inOut(Easing.sin) }),
+          ),
+          -1,
+          true,
+        ),
+      );
+    } else {
+      cancelAnimation(breath);
+      breath.set(isStart ? 0.6 : 0);
+    }
+    return () => cancelAnimation(breath);
+  }, [isStart, reducedMotion, breath]);
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.55 + breath.value * 0.45,
+    transform: [{ scaleX: 1.08 + breath.value * 0.1 }, { scaleY: (1.08 + breath.value * 0.1) * (faceHeight / faceWidth) }],
+  }));
+
+  // An ellipse is a circle squashed to the chip's perspective.
+  const ellipse = {
+    position: 'absolute' as const,
+    left: (hitWidth - faceWidth) / 2,
+    top: 4 + faceHeight / 2 - faceWidth / 2,
+    width: faceWidth,
+    height: faceWidth,
+    borderRadius: faceWidth / 2,
+  };
+
+  return (
+    <>
+      <PressableScale
+        accessibilityLabel={`Level ${level}: ${title}${locked ? ', locked' : ''}, ${stars} of 3 stars`}
+        accessibilityState={{ disabled: locked }}
+        disabled={locked}
+        onPress={onPress}
+        style={{
+          position: 'absolute',
+          left: center.x - hitWidth / 2,
+          top: center.y - faceHeight / 2 - 4,
+          width: hitWidth,
+          height: hitHeight,
+        }}
+      >
+        {isStart ? <Animated.View pointerEvents="none" style={[ellipse, styles.depthRing, ringStyle]} /> : null}
+        {locked ? (
+          <>
+            <View
+              pointerEvents="none"
+              style={[
+                ellipse,
+                styles.depthShade,
+                { top: ellipse.top + (DEPTH_CHIP_SIDE * unit) / 2, transform: [{ scaleX: 1.04 }, { scaleY: (faceHeight + DEPTH_CHIP_SIDE * unit) / faceWidth }] },
+              ]}
+            />
+            <ArcadeBadge kind="lock" style={[styles.depthLock, { left: hitWidth / 2 + faceWidth * 0.26 }]} />
+          </>
+        ) : null}
+      </PressableScale>
+      {isStart ? (
+        <View
+          pointerEvents="none"
+          style={[styles.depthFlag, { left: center.x - FLAG_WIDTH / 2, top: center.y - faceHeight / 2 - 26 }]}
+        >
+          <ArcadeFlag label="Start" />
+        </View>
+      ) : null}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.depthLabel,
+          { left: center.x - DEPTH_LABEL_WIDTH / 2, top: center.y + DEPTH_LABEL_DROP * unit },
+        ]}
+      >
+        <Text
+          style={[styles.depthTitle, { fontSize, lineHeight: fontSize + 2 }, locked && styles.depthTitleLocked]}
+          numberOfLines={1}
+        >
+          {title.toUpperCase()}
+        </Text>
+        <View style={styles.stars}>
+          {[0, 1, 2].map((index) => (
+            <Ionicons
+              key={index}
+              name="star"
+              size={11}
+              color={index < stars ? colors.arcadeGold : colors.arcadeMuted}
+              style={arcadeShadow.soft}
+            />
+          ))}
+        </View>
+      </View>
+    </>
+  );
+}
+
 interface RewardNodeProps {
   readonly mapId: number;
   readonly slot: RewardSlot;
@@ -628,6 +871,8 @@ interface RewardNodeProps {
   /** The side its label runs along — toward the card centre — and the room it has. */
   readonly labelSide: 'left' | 'right';
   readonly labelWidth: number;
+  /** False hides the label pill — the depth map only names a reward that is ready to claim. */
+  readonly pill?: boolean;
   readonly onPress: () => void;
 }
 
@@ -648,6 +893,7 @@ function RewardNode({
   pathWidth,
   labelSide,
   labelWidth,
+  pill = true,
   onPress,
 }: RewardNodeProps) {
   const rewards = mapRewards(mapId);
@@ -736,19 +982,21 @@ function RewardNode({
           <ArcadeBadge kind="lock" style={styles.rewardBadge} />
         ) : null}
       </Pressable>
-      <View
-        style={[
-          styles.rewardPill,
-          { maxWidth: labelWidth },
-          ready && styles.rewardPillReady,
-          opened && styles.rewardPillOpened,
-        ]}
-        pointerEvents="none"
-      >
-        <Text style={[styles.rewardPillText, ready && styles.rewardPillTextReady]} numberOfLines={1}>
-          {label}
-        </Text>
-      </View>
+      {pill ? (
+        <View
+          style={[
+            styles.rewardPill,
+            { maxWidth: labelWidth },
+            ready && styles.rewardPillReady,
+            opened && styles.rewardPillOpened,
+          ]}
+          pointerEvents="none"
+        >
+          <Text style={[styles.rewardPillText, ready && styles.rewardPillTextReady]} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -1240,6 +1488,45 @@ const styles = StyleSheet.create({
     color: colors.arcadeCream,
     includeFontPadding: false,
     ...arcadeShadow.deep,
+  },
+  depthRing: {
+    borderWidth: 3,
+    borderColor: colors.arcadeGold,
+    shadowColor: colors.arcadeGlow,
+    shadowOpacity: 1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  depthShade: {
+    backgroundColor: 'rgba(6, 4, 10, 0.58)',
+  },
+  depthLock: {
+    position: 'absolute',
+    top: -4,
+  },
+  depthFlag: {
+    position: 'absolute',
+    width: FLAG_WIDTH,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  depthLabel: {
+    position: 'absolute',
+    width: DEPTH_LABEL_WIDTH,
+    alignItems: 'center',
+  },
+  depthTitle: {
+    fontFamily: fonts.display,
+    letterSpacing: 0.6,
+    color: colors.arcadeCream,
+    textAlign: 'center',
+    includeFontPadding: false,
+    textShadowColor: 'rgba(10, 8, 6, 0.95)',
+    textShadowRadius: 3,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  depthTitleLocked: {
+    opacity: 0.8,
   },
   modernTitleLocked: {
     color: colors.arcadeMuted,

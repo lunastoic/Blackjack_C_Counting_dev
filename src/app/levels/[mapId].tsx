@@ -36,7 +36,7 @@ import {
 import { PressableScale } from '../../components/common/PressableScale';
 import { FEATURES } from '../../constants/features';
 import { mapUnlockCost } from '../../constants/mapUnlockCosts';
-import { LevelPath } from '../../components/levels/LevelPath';
+import { DepthLevelPath, DepthScene, LevelPath } from '../../components/levels/LevelPath';
 import { RewardRevealSheet } from '../../components/levels/RewardRevealSheet';
 import { CASINO_MAPS, CasinoMap, isAlwaysOpenMap, mapById } from '../../engine/betting/casino';
 import {
@@ -86,6 +86,8 @@ const MODERN_CARD_MAX_HEIGHT = 720;
 /** The card's ink base shows this far below its face. */
 const MODERN_CARD_DROP = 6;
 const MODERN_CARD_OUTLINE = 3;
+/** How much of the face's foot the Play Table button covers. */
+const MODERN_FOOT_COVER = 86;
 
 /** Unlock reveal: the screen settles, the new card slides to centre… */
 const REVEAL_SCROLL_DELAY_MS = 350;
@@ -649,6 +651,8 @@ function MapCard({
   }
 
   if (modern) {
+    const faceWidth = width - MODERN_CARD_OUTLINE * 2;
+    const faceHeight = height - MODERN_CARD_OUTLINE * 2;
     const levelsLabel = `${remaining} level${remaining === 1 ? '' : 's'}`;
     const status = locked
       ? `Locked · finish ${previous?.name ?? 'the previous casino'}`
@@ -660,24 +664,25 @@ function MapCard({
       <View style={{ width, height: height + MODERN_CARD_DROP, marginRight: isLast ? 0 : CARD_GAP }}>
         <View style={styles.cardModernBase} />
         <View style={[styles.cardModernFace, { height }]}>
-          {/* The skyline fills the face, cropped to its middle; the shade keeps the ladder legible. */}
-          <Image
-            source={MAP_ART[map.artKey]}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            contentPosition={{ left: '52%', top: '50%' }}
-          />
-          <LinearGradient
-            colors={[
-              colors.arcadeNightShade,
-              colors.arcadeNightVeil,
-              colors.arcadeNightVeil,
-              colors.arcadeNightShade,
-            ]}
-            locations={[0, 0.22, 0.6, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
+          {/* The painted scene fills the face; its chips are the levels, laid live on top. */}
+          <DepthScene map={map} width={faceWidth} height={faceHeight} footInset={MODERN_FOOT_COVER} />
+          {!locked ? (
+            <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
+              <DepthLevelPath
+                map={map}
+                progress={progress}
+                rewardsOpened={rewardsOpened}
+                onReward={onReward}
+                width={faceWidth}
+                height={faceHeight}
+                onSelect={onSelectLevel}
+                interactive={stage === 'open'}
+                unlockAll={unlockAll}
+                footInset={MODERN_FOOT_COVER}
+              />
+            </Animated.View>
+          ) : null}
+          <ShadowBoxFrame />
 
           {stage !== 'open' ? (
             <Animated.View style={[styles.lockPane, styles.lockPaneModern, paneStyle]} pointerEvents="box-none">
@@ -724,30 +729,15 @@ function MapCard({
             </Animated.View>
           ) : null}
 
-          <View style={styles.headModern}>
+          <View style={styles.headModern} pointerEvents="box-none">
             <ArcadeMarquee title={map.name} subtitle={status} subtitleSpacing={1} />
           </View>
 
-          <View style={styles.pathWrapModern} onLayout={onPathLayout}>
-            {!locked && pathHeight > 0 ? (
-              <Animated.View style={[styles.pathFill, contentStyle]}>
-                <LevelPath
-                  map={map}
-                  progress={progress}
-                  rewardsOpened={rewardsOpened}
-                  onReward={onReward}
-                  width={pathWidth}
-                  height={pathHeight}
-                  onSelect={onSelectLevel}
-                  interactive={stage === 'open'}
-                  modern
-                />
-              </Animated.View>
-            ) : null}
-          </View>
+          {/* The scene shows through between the marquee and the button. */}
+          <View style={styles.pathWrapModern} pointerEvents="none" />
 
           {!locked ? (
-            <Animated.View style={[styles.footModern, contentStyle]}>
+            <Animated.View style={[styles.footModern, contentStyle]} pointerEvents="box-none">
               <ArcadeButton
                 label="Play Table"
                 leading="▶"
@@ -907,7 +897,76 @@ function MapCard({
   );
 }
 
+/** Depth of the shadow-box walls round a map card's scene. */
+const SHADOW_BOX_WALL = 11;
+const SHADOW_BOX_INNER_RADIUS = 16;
+
+/**
+ * The recessed frame over a map's scene: four bevelled walls (dark at the
+ * top, lit at the bottom), a gold hairline round the opening, and the walls'
+ * shadows falling onto the scene so it reads as set back behind glass.
+ */
+function ShadowBoxFrame() {
+  return (
+    <View style={styles.shadowBox} pointerEvents="none">
+      <View style={styles.shadowBoxOpening}>
+        <LinearGradient colors={['rgba(0,0,0,0.7)', 'rgba(0,0,0,0)']} style={styles.shadowBoxTop} />
+        <LinearGradient
+          colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.shadowBoxLeft}
+        />
+        <LinearGradient
+          colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.32)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.shadowBoxRight}
+        />
+        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.45)']} style={styles.shadowBoxBottom} />
+      </View>
+      <View style={styles.shadowBoxRim} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  shadowBox: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
+    borderRadius: radii.xl - MODERN_CARD_OUTLINE,
+    borderWidth: SHADOW_BOX_WALL,
+    borderTopColor: '#1E080C',
+    borderLeftColor: '#2B0D12',
+    borderRightColor: '#3A1219',
+    borderBottomColor: '#72303A',
+  },
+  shadowBoxOpening: {
+    flex: 1,
+    borderRadius: SHADOW_BOX_INNER_RADIUS,
+    borderWidth: 1.5,
+    borderColor: 'rgba(242, 196, 69, 0.55)',
+    overflow: 'hidden',
+  },
+  shadowBoxTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 26 },
+  shadowBoxLeft: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 18 },
+  shadowBoxRight: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 12 },
+  shadowBoxBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 22 },
+  /** The gold line just inside the card's ink outline. */
+  shadowBoxRim: {
+    position: 'absolute',
+    left: -SHADOW_BOX_WALL,
+    top: -SHADOW_BOX_WALL,
+    right: -SHADOW_BOX_WALL,
+    bottom: -SHADOW_BOX_WALL,
+    borderRadius: radii.xl - MODERN_CARD_OUTLINE,
+    borderWidth: 2,
+    borderColor: colors.arcadeGoldDeep,
+  },
   root: {
     flex: 1,
     backgroundColor: colors.background,
