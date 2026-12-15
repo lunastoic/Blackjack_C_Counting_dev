@@ -4,6 +4,7 @@ import {
   dealFlashAutoRound,
   FLASH_LEVELS_PER_MAP,
   flashLevelKey,
+  isFlashFresh,
   isFlashLevel,
   isFlashLevelDone,
   isFlashLevelUnlocked,
@@ -90,5 +91,14 @@ describe('count training — ladder progress', () => {
     expect(isMapFlashComplete(progress, 1)).toBe(false);
     progress[flashLevelKey(1, 6)] = 2;
     expect(isMapFlashComplete(progress, 1)).toBe(true);
+  });
+});
+
+describe('count training — brand-new player', () => {
+  it('is fresh until the first star is earned anywhere', () => {
+    expect(isFlashFresh({})).toBe(true);
+    expect(isFlashFresh({ [flashLevelKey(1, 1)]: 0 })).toBe(true);
+    expect(isFlashFresh({ [flashLevelKey(1, 1)]: 1 })).toBe(false);
+    expect(isFlashFresh({ [flashLevelKey(3, 2)]: 3 })).toBe(false);
   });
 });

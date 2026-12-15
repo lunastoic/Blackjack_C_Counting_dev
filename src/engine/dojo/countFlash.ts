@@ -111,6 +111,11 @@ export function isFlashLevelUnlocked(
   return level === 1 || isFlashLevelDone(progress, mapId, level - 1);
 }
 
+/** A brand-new player: no star earned on any level of any casino yet. */
+export function isFlashFresh(progress: FlashProgress): boolean {
+  return Object.values(progress).every((stars) => stars <= 0);
+}
+
 /** First level not yet cleared, or null once the whole ladder is done. */
 export function nextFlashLevel(progress: FlashProgress, mapId: number): number | null {
   for (let level = 1; level <= FLASH_LEVELS_PER_MAP; level++) {

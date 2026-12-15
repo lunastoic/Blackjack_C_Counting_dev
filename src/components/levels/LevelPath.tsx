@@ -7,6 +7,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withTiming,
@@ -18,6 +19,7 @@ import {
   FlashProgress,
   flashLevelKey,
   flashStars,
+  isFlashFresh,
   isFlashLevelDone,
   isFlashLevelUnlocked,
   mapRewards,
@@ -100,6 +102,9 @@ const MODERN_DASH_GAP = 7;
 const MODERN_DASH_HEIGHT = 2.5;
 /** One breath of the START node's glow, in and out. */
 const MODERN_BREATH_MS = 1100;
+/** The first-visit beacon behind level 1: one ping's sweep, and the halo's flash. */
+const BEACON_PING_MS = 1300;
+const BEACON_FLASH_MS = 420;
 /** A reward's box on the trail; its art draws past the box and its label sits beside it. */
 const MODERN_REWARD = 40;
 const REWARD_ART_SCALE = 1.2;
@@ -678,6 +683,8 @@ export function DepthLevelPath({
   const levels = trainingLevelsForMap(map.id);
   const frame = depthSceneFrame(width, height, footInset);
   const nextLevel = interactive ? nextFlashLevel(progress, map.id) : null;
+  // A player who has never earned a star gets a beacon on the first casino's level 1.
+  const fresh = map.id === 1 && isFlashFresh(progress);
   if (!layout) {
     return null;
   }
@@ -726,6 +733,7 @@ export function DepthLevelPath({
             title={spec.title}
             state={levelNodeState(progress, map.id, spec.level, interactive, unlockAll)}
             isStart={spec.level === nextLevel}
+            beacon={fresh && spec.level === 1 && nextLevel === 1}
             stars={flashStars(progress, map.id, spec.level)}
             center={{ x: frame.left + chip.x * frame.scale, y: frame.top + chip.y * frame.scale }}
             unit={chip.scale * frame.scale}
@@ -742,6 +750,8 @@ interface DepthLevelNodeProps {
   readonly title: string;
   readonly state: LevelNodeState;
   readonly isStart: boolean;
+  /** First visit: bright rings flash out from behind the chip until a star is earned. */
+  readonly beacon?: boolean;
   readonly stars: number;
   /** Centre of the chip's top face, in the card's points. */
   readonly center: Point;
@@ -750,7 +760,17 @@ interface DepthLevelNodeProps {
   readonly onPress: () => void;
 }
 
-function DepthLevelNode({ level, title, state, isStart, stars, center, unit, onPress }: DepthLevelNodeProps) {
+function DepthLevelNode({
+  level,
+  title,
+  state,
+  isStart,
+  beacon = false,
+  stars,
+  center,
+  unit,
+  onPress,
+}: DepthLevelNodeProps) {
   const locked = state === 'locked';
   const reducedMotion = useReducedMotion();
   const faceWidth = DEPTH_CHIP_RX * 2 * unit;
@@ -809,6 +829,7 @@ function DepthLevelNode({ level, title, state, isStart, stars, center, unit, onP
           height: hitHeight,
         }}
       >
+        {beacon ? <DepthBeacon ellipse={ellipse} squash={faceHeight / faceWidth} still={reducedMotion} /> : null}
         {isStart ? <Animated.View pointerEvents="none" style={[ellipse, styles.depthRing, ringStyle]} /> : null}
         {locked ? (
           <>
@@ -857,6 +878,63 @@ function DepthLevelNode({ level, title, state, isStart, stars, center, unit, onP
           ))}
         </View>
       </View>
+    </>
+  );
+}
+
+interface DepthBeaconProps {
+  readonly ellipse: { position: 'absolute'; left: number; top: number; width: number; height: number; borderRadius: number };
+  /** The chip face's height over its width — the perspective squash. */
+  readonly squash: number;
+  readonly still: boolean;
+}
+
+/**
+ * The first-visit attention-getter: a halo that flashes round the chip and
+ * two rings that sweep out from behind it, one after the other.
+ */
+function DepthBeacon({ ellipse, squash, still }: DepthBeaconProps) {
+  const flash = useSharedValue(still ? 1 : 0);
+  const pingA = useSharedValue(0);
+  const pingB = useSharedValue(0);
+  useEffect(() => {
+    if (still) {
+      flash.set(1);
+      pingA.set(0);
+      pingB.set(0);
+      return undefined;
+    }
+    flash.set(withRepeat(withTiming(1, { duration: BEACON_FLASH_MS, easing: Easing.inOut(Easing.quad) }), -1, true));
+    const sweep = () => withRepeat(withTiming(1, { duration: BEACON_PING_MS, easing: Easing.out(Easing.quad) }), -1, false);
+    pingA.set(sweep());
+    pingB.set(withDelay(BEACON_PING_MS / 2, sweep()));
+    return () => {
+      cancelAnimation(flash);
+      cancelAnimation(pingA);
+      cancelAnimation(pingB);
+    };
+  }, [still, flash, pingA, pingB]);
+  const haloStyle = useAnimatedStyle(() => ({
+    opacity: 0.35 + flash.value * 0.65,
+    transform: [{ scaleX: 1.2 + flash.value * 0.08 }, { scaleY: (1.2 + flash.value * 0.08) * squash }],
+  }));
+  const pingAStyle = useAnimatedStyle(() => ({
+    opacity: (1 - pingA.value) * 0.95,
+    transform: [{ scaleX: 1.1 + pingA.value * 1.0 }, { scaleY: (1.1 + pingA.value * 1.0) * squash }],
+  }));
+  const pingBStyle = useAnimatedStyle(() => ({
+    opacity: (1 - pingB.value) * 0.95,
+    transform: [{ scaleX: 1.1 + pingB.value * 1.0 }, { scaleY: (1.1 + pingB.value * 1.0) * squash }],
+  }));
+  return (
+    <>
+      {still ? null : (
+        <>
+          <Animated.View pointerEvents="none" style={[ellipse, styles.depthPing, pingAStyle]} />
+          <Animated.View pointerEvents="none" style={[ellipse, styles.depthPing, pingBStyle]} />
+        </>
+      )}
+      <Animated.View pointerEvents="none" style={[ellipse, styles.depthHalo, haloStyle]} />
     </>
   );
 }
@@ -1494,6 +1572,22 @@ const styles = StyleSheet.create({
     borderColor: colors.arcadeGold,
     shadowColor: colors.arcadeGlow,
     shadowOpacity: 1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  depthHalo: {
+    borderWidth: 5,
+    borderColor: '#FFF6C8',
+    shadowColor: '#FFE27A',
+    shadowOpacity: 1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  depthPing: {
+    borderWidth: 4,
+    borderColor: '#FFEFA0',
+    shadowColor: '#FFE27A',
+    shadowOpacity: 0.9,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
   },
