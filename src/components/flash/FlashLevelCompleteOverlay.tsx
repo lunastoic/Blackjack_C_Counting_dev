@@ -91,8 +91,11 @@ export function FlashLevelCompleteOverlay({
         {scorecard && scorecard.length > 0 ? <AccuracyRows rows={scorecard} /> : null}
         {tableUnlocked ? (
           <>
-            <Text style={styles.title}>{nextMapName ?? mapName} is open</Text>
+            <Text style={styles.title}>{mapName} table is open</Text>
             <View style={styles.unlockList}>
+              {nextMapName ? (
+                <UnlockRow icon="lock-open-outline" text={`${nextMapName} unlocked — six new levels to clear.`} />
+              ) : null}
               <UnlockRow icon="cash-outline" text="Table — real hands, your chips on the line." />
               <UnlockRow
                 icon="options-outline"

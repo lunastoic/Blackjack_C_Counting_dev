@@ -56,7 +56,7 @@ describe('v2 → v3 migration', () => {
 
 describe('v1 → v2 migration', () => {
   it('is registered and the current version is 17', () => {
-    expect(SAVE_SCHEMA_VERSION).toBe(23);
+    expect(SAVE_SCHEMA_VERSION).toBe(24);
     expect(MIGRATIONS[1]).toBeDefined();
     expect(MIGRATIONS[2]).toBeDefined();
     expect(MIGRATIONS[3]).toBeDefined();
@@ -106,12 +106,12 @@ describe('v5 → v6 migration (table licenses)', () => {
     return { ...save, progression };
   }
 
-  it('starts fresh saves with no licenses at v6; v18 then opens the first table', () => {
+  it('starts fresh saves with no licenses at v6; v24 keeps tables closed until levels are cleared', () => {
     const v6 = MIGRATIONS[5](v5Save()) as { progression: { licenses: unknown } };
     expect(v6.progression.licenses).toEqual({});
 
     const parsed = saveDataSchema.parse(runMigrations(v5Save(), 5));
-    expect(parsed.progression.licenses).toEqual({ '1': 'licensed' });
+    expect(parsed.progression.licenses).toEqual({});
   });
 
   it('grandfathers veterans: table hands played → full license on unlocked maps', () => {
@@ -121,9 +121,8 @@ describe('v5 → v6 migration (table licenses)', () => {
     progression.level = 10;
     (original.modeStats as { regular: { handsPlayed: number } }).regular.handsPlayed = 42;
 
-    const migrated = runMigrations(original, 5);
-    const parsed = saveDataSchema.parse(migrated);
-    expect(parsed.progression.licenses).toEqual({
+    const v6 = MIGRATIONS[5](original) as { progression: { licenses: unknown } };
+    expect(v6.progression.licenses).toEqual({
       '1': 'licensed',
       '2': 'licensed',
       '3': 'licensed',

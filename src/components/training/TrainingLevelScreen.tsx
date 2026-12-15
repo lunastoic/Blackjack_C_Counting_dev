@@ -40,6 +40,7 @@ import { useModernUi } from "../../hooks/useModernUi";
 import { playSound } from "../../services/audio";
 import { haptics } from "../../services/haptics";
 import { TrainingBest, useDojoStore } from "../../stores/dojoStore";
+import { useProgressionStore } from "../../stores/progressionStore";
 import {
   FLASH_DEBUG_AVAILABLE,
   useFlashDebugStore,
@@ -289,7 +290,7 @@ export function TrainingLevelScreen({
   const starsEarned = useDojoStore(
     (state) => state.flashLevels[flashLevelKey(mapId, level)] ?? 0,
   );
-  const tableOpen = useDojoStore((state) => state.isMapFlashComplete(mapId));
+  const tableOpen = useProgressionStore((progression) => progression.isTableOpen(mapId));
   const cleared = useDojoStore((state) =>
     isFlashLevelDone(state.flashLevels, mapId, level),
   );

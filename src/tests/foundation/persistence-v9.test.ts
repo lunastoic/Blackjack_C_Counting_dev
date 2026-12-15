@@ -17,7 +17,7 @@ function v8Save(): Record<string, unknown> {
 
 describe('v8 → v9 migration', () => {
   it('is registered and the current version is 22', () => {
-    expect(SAVE_SCHEMA_VERSION).toBe(23);
+    expect(SAVE_SCHEMA_VERSION).toBe(24);
     expect(MIGRATIONS[8]).toBeDefined();
     expect(MIGRATIONS[9]).toBeDefined();
     expect(MIGRATIONS[10]).toBeDefined();
@@ -34,10 +34,10 @@ describe('v8 → v9 migration', () => {
     expect(parsed.dojo.flashCountTipSeen).toBe(false);
     expect(parsed.dojo.onboardingDone).toBe(false);
     expect(parsed.economy).toEqual(original.economy);
-    // v18 opens the first table along the way; nothing else moves.
+    // No level cleared, so no table is open; nothing else moves.
     expect(parsed.progression).toEqual({
       ...(original.progression as object),
-      licenses: { '1': 'licensed' },
+      licenses: {},
     });
   });
 

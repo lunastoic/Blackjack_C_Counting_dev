@@ -26,6 +26,7 @@ import { recommendForHand } from '../../engine/strategy/recommend';
 import { playSound } from '../../services/audio';
 import { haptics } from '../../services/haptics';
 import { useDojoStore } from '../../stores/dojoStore';
+import { useProgressionStore } from '../../stores/progressionStore';
 import { useShoeRunStore } from '../../stores/shoeRunStore';
 import { colors, fontSizes, fontWeights, layout, radii, spacing } from '../../theme';
 import { ArcadeButton } from '../arcade/ArcadeButton';
@@ -82,7 +83,7 @@ export function ShoeRunScreen({ mapId, level, daily = false, drill }: ShoeRunScr
 
   const state = useShoeRunStore();
   const { spec, status, round, shoe, question, verdict, heat, hands, score, stars, outcome, backedOff } = state;
-  const tableOpen = useDojoStore((dojo) => dojo.isMapFlashComplete(mapId));
+  const tableOpen = useProgressionStore((progression) => progression.isTableOpen(mapId));
   const starsEarned = useDojoStore((dojo) => dojo.flashLevels[flashLevelKey(mapId, level)] ?? 0);
   const dailyRecord = useDojoStore((dojo) => dojo.dailyShoe);
   const [settingsOpen, setSettingsOpen] = useState(false);

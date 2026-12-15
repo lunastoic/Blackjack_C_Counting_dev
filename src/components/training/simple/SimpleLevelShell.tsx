@@ -19,6 +19,7 @@ import {
 import { playSound } from '../../../services/audio';
 import { haptics } from '../../../services/haptics';
 import { useDojoStore } from '../../../stores/dojoStore';
+import { useProgressionStore } from '../../../stores/progressionStore';
 import type { GameCoreState } from '../../../stores/miniGameCore';
 import { colors, fonts } from '../../../theme';
 import { formatChips } from '../../../utils/format';
@@ -133,7 +134,7 @@ export function SimpleLevelShell({
   const ladderLevel = gate ? FLASH_LEVELS_PER_MAP : level;
   const intro = gate ? trainingLevelSpec(mapId, FLASH_LEVELS_PER_MAP) : spec;
   const label = levelLabel(mapId, level);
-  const tableOpen = useDojoStore((dojo) => dojo.isMapFlashComplete(mapId));
+  const tableOpen = useProgressionStore((progression) => progression.isTableOpen(mapId));
   const starsEarned = useDojoStore((dojo) => dojo.flashLevels[flashLevelKey(mapId, level)] ?? 0);
 
   // Every miss is heard: the last one differently.

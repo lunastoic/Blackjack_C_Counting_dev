@@ -73,18 +73,18 @@ export function debugCompleteAllMaps(): void {
   }
 }
 
-/** Every open casino fully licensed — tables open with their casino. */
+/** Licenses for the given casinos — their tables open. */
 function licensesForMaps(mapIds: readonly number[]): Record<number, 'licensed'> {
   return Object.fromEntries(mapIds.map((mapId) => [mapId, 'licensed']));
 }
 
-/** Wipes level progress; map unlocks (and so their tables) stay. */
+/** Wipes level progress, which closes every table; map unlocks stay. */
 export function debugResetLevels(): void {
   if (!FLASH_DEBUG_AVAILABLE) {
     return;
   }
   useDojoStore.setState({ flashLevels: {} });
-  useProgressionStore.setState((state) => ({ licenses: licensesForMaps(state.unlockedMapIds) }));
+  useProgressionStore.setState({ licenses: {} });
 }
 
 /** Opens every casino and its table, saved like a real unlock. */
@@ -96,12 +96,15 @@ export function debugUnlockAllMaps(): void {
   useProgressionStore.setState({ unlockedMapIds, licenses: licensesForMaps(unlockedMapIds) });
 }
 
-/** Locks every casino but the first; level progress stays. */
+/** Locks every casino but the first; level progress stays, and so does the first table if cleared. */
 export function debugResetMaps(): void {
   if (!FLASH_DEBUG_AVAILABLE) {
     return;
   }
-  useProgressionStore.setState({ unlockedMapIds: [1], licenses: licensesForMaps([1]) });
+  useProgressionStore.setState({
+    unlockedMapIds: [1],
+    licenses: useDojoStore.getState().isMapFlashComplete(1) ? licensesForMaps([1]) : {},
+  });
 }
 
 /** Wipes level progress and map unlocks back to a fresh ladder. */
@@ -110,7 +113,7 @@ export function debugResetLevelsAndMaps(): void {
     return;
   }
   useDojoStore.setState({ flashLevels: {} });
-  useProgressionStore.setState({ unlockedMapIds: [1], licenses: licensesForMaps([1]) });
+  useProgressionStore.setState({ unlockedMapIds: [1], licenses: {} });
 }
 
 export const DEBUG_CHIP_GRANT = 1_000;

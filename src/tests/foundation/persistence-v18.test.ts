@@ -21,13 +21,11 @@ describe('v17 → v18 migration', () => {
 
   it('licenses every unlocked casino and keeps the rest of the save', () => {
     const original = v17Save({ unlockedMapIds: [1, 2, 3], licenses: { '1': 'licensed' } });
-    const parsed = saveDataSchema.parse(runMigrations(original, 17));
+    const v18 = MIGRATIONS[17](original) as { progression: { licenses: unknown } };
+    expect(v18.progression.licenses).toEqual({ '1': 'licensed', '2': 'licensed', '3': 'licensed' });
 
-    expect(parsed.progression.licenses).toEqual({
-      '1': 'licensed',
-      '2': 'licensed',
-      '3': 'licensed',
-    });
+    // v24 rebuilds licenses from cleared levels; nothing else moves.
+    const parsed = saveDataSchema.parse(runMigrations(original, 17));
     expect(parsed.progression.unlockedMapIds).toEqual([1, 2, 3]);
     expect(parsed.economy).toEqual(original.economy);
     expect(parsed.settings).toEqual(original.settings);
@@ -35,24 +33,23 @@ describe('v17 → v18 migration', () => {
   });
 
   it('opens the first table on a fresh-ladder save', () => {
-    const parsed = saveDataSchema.parse(runMigrations(v17Save({ licenses: {} }), 17));
-    expect(parsed.progression.licenses).toEqual({ '1': 'licensed' });
+    const v18 = MIGRATIONS[17](v17Save({ licenses: {} })) as { progression: { licenses: unknown } };
+    expect(v18.progression.licenses).toEqual({ '1': 'licensed' });
   });
 
   it('never downgrades a license the player already earned', () => {
-    const parsed = saveDataSchema.parse(
-      runMigrations(v17Save({ unlockedMapIds: [1], licenses: { '1': 'licensed', '2': 'permit' } }), 17),
-    );
-    expect(parsed.progression.licenses).toEqual({ '1': 'licensed', '2': 'permit' });
+    const v18 = MIGRATIONS[17](
+      v17Save({ unlockedMapIds: [1], licenses: { '1': 'licensed', '2': 'permit' } }),
+    ) as { progression: { licenses: unknown } };
+    expect(v18.progression.licenses).toEqual({ '1': 'licensed', '2': 'permit' });
   });
 
-  it('a fresh save opens Luna Luxe and its table', () => {
+  it('a fresh save opens Luna Luxe only, its table still closed', () => {
     const save = createDefaultSave();
-    expect(save.progression.licenses).toEqual({ '1': 'licensed' });
+    expect(save.progression.licenses).toEqual({});
     useProgressionStore.getState().hydrate(save.progression);
-    expect(useProgressionStore.getState().licenseForMap(1)).toBe('licensed');
-    // Io Inferno is open from the first launch too; Europa is the first locked casino.
-    expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(true);
-    expect(useProgressionStore.getState().isMapUnlocked(3)).toBe(false);
+    expect(useProgressionStore.getState().isMapUnlocked(1)).toBe(true);
+    expect(useProgressionStore.getState().isTableOpen(1)).toBe(false);
+    expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(false);
   });
 });

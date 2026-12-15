@@ -161,12 +161,16 @@ export default function GameScreen() {
   const license = useProgressionStore((state) =>
     map ? state.licenseForMap(map.id) : 'none',
   );
-  // A table opens with its casino, so a closed table means a locked casino —
-  // only a deep link lands here. Point at the two ways in.
+  // A table opens once its casino's six levels are cleared, or with a casino
+  // bought for chips. Say which of the two is still to do.
+  const casinoOpen = useProgressionStore((state) => (map ? state.isMapUnlocked(map.id) : false));
   const unlockPrice = map ? mapUnlockCost(map.id) : null;
-  const lockedGateBody = `Clear the six training levels at ${
-    map ? (mapById(map.id - 1)?.name ?? 'the previous casino') : 'the previous casino'
-  }${unlockPrice !== null ? `, or unlock it for ${formatChips(unlockPrice)} chips on the level map` : ''}.`;
+  const lockedGateTitle = casinoOpen ? `${map?.name ?? 'This'} table is locked` : `${map?.name ?? 'This casino'} is locked`;
+  const lockedGateBody = casinoOpen
+    ? `Clear all six training levels at ${map?.name ?? 'this casino'} to open its table.`
+    : `Clear the six training levels at ${
+        map ? (mapById(map.id - 1)?.name ?? 'the previous casino') : 'the previous casino'
+      }${unlockPrice !== null ? `, or unlock it for ${formatChips(unlockPrice)} chips on the level map` : ''}.`;
   const debugUnlockAll = useFlashDebugStore((state) => FLASH_DEBUG_AVAILABLE && state.unlockAll);
 
   const autoplay = useGameSessionStore((state) => state.autoplay);
@@ -565,7 +569,7 @@ export default function GameScreen() {
         <View style={styles.licenseGate}>
           {modern ? (
             <ArcadePanel style={styles.licensePanelModern}>
-              <ModernPlaque tab="Table closed" title={`${map.name} is locked`} small />
+              <ModernPlaque tab="Table closed" title={lockedGateTitle} small />
               <Text style={arcadeText.caption}>{lockedGateBody}</Text>
               <ArcadeButton
                 label="Level map"
@@ -579,7 +583,7 @@ export default function GameScreen() {
           ) : (
           <View style={styles.licenseCard}>
             <Text style={styles.licenseKicker}>TABLE CLOSED</Text>
-            <Text style={styles.licenseTitle}>{map.name} is locked</Text>
+            <Text style={styles.licenseTitle}>{lockedGateTitle}</Text>
             <Text style={styles.licenseBody}>{lockedGateBody}</Text>
             <PrimaryButton
               label="Level map"

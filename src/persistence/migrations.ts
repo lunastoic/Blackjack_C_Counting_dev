@@ -445,6 +445,44 @@ function migrateV22toV23(data: unknown): unknown {
   };
 }
 
+/**
+ * v23 → v24: a table opens only once its casino's six training levels are
+ * cleared (two stars each). Licenses are rebuilt from the level record: a
+ * cleared casino keeps its table, every other table closes until its levels
+ * are done. Levels, stars and chips are untouched.
+ *
+ * Io Inferno also stops being open from the first launch. A player who has
+ * cleared Luna Luxe, or already earned a star at Io Inferno, keeps it open;
+ * for everyone else it locks until Luna Luxe is cleared or it is bought.
+ */
+function migrateV23toV24(data: unknown): unknown {
+  const save = (data ?? {}) as Record<string, unknown>;
+  const dojo = (save.dojo ?? {}) as Record<string, unknown>;
+  const progression = (save.progression ?? {}) as Record<string, unknown>;
+  const levels = (dojo.flashLevels ?? {}) as Record<string, unknown>;
+  const licenses: Record<string, 'licensed'> = {};
+  for (let mapId = 1; mapId <= 6; mapId += 1) {
+    let cleared = true;
+    for (let level = 1; level <= 6; level += 1) {
+      const stars = levels[`${mapId}:${level}`];
+      if (typeof stars !== 'number' || stars < 2) {
+        cleared = false;
+      }
+    }
+    if (cleared) {
+      licenses[String(mapId)] = 'licensed';
+    }
+  }
+  const unlocked = Array.isArray(progression.unlockedMapIds) ? [...progression.unlockedMapIds] : [1];
+  const playedIo = Object.entries(levels).some(
+    ([key, stars]) => key.startsWith('2:') && typeof stars === 'number' && stars > 0,
+  );
+  if (!unlocked.includes(2) && (licenses['1'] !== undefined || playedIo)) {
+    unlocked.push(2);
+  }
+  return { ...save, progression: { ...progression, unlockedMapIds: unlocked, licenses } };
+}
+
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
@@ -468,6 +506,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   20: migrateV20toV21,
   21: migrateV21toV22,
   22: migrateV22toV23,
+  23: migrateV23toV24,
 };
 
 export class MigrationError extends Error {

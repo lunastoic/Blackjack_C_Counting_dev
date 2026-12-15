@@ -373,9 +373,12 @@ export const useDojoStore = create<DojoState>()((set, get) => ({
     set({ flashLevels: { ...get().flashLevels, [key]: stars } });
 
     const nowComplete = isMapFlashComplete(get().flashLevels, mapId);
-    const tableUnlocked = nowComplete && !wasComplete;
+    let tableUnlocked = false;
     if (nowComplete) {
-      // The free path to the next casino; buying it early is progressionStore.buyMap.
+      // All six cleared: this casino's table opens, and so does the next casino
+      // (its levels, not its table). Buying a casino early is progressionStore.buyMap.
+      const granted = useProgressionStore.getState().grantLicense(mapId, 'licensed');
+      tableUnlocked = granted || !wasComplete;
       useProgressionStore.getState().unlockMap(mapId + 1);
     }
     return { stars, firstClear, tableUnlocked, chipsAwarded, progression };

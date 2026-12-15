@@ -406,8 +406,7 @@ describe('manual advance', () => {
 });
 
 describe('table licenses (quiz-first progression)', () => {
-  // Luna Luxe's and Io Inferno's tables are open from the start, so the
-  // sprint's licenses are exercised at a casino whose table is still closed.
+  // The sprint's licenses are exercised at a casino whose table is still closed.
   it('grants a permit at 3 in a row and the full license at 9', () => {
     const progression = useProgressionStore.getState();
     expect(quiz().startSession(3)).toBe(true);
@@ -432,9 +431,9 @@ describe('table licenses (quiz-first progression)', () => {
     expect(quiz().licenseEarned).toBeNull();
     expect(useProgressionStore.getState().licenseForMap(3)).toBe('licensed');
 
-    // The full license opens the next casino with it; the ones after still
-    // need their own sprint.
-    expect(useProgressionStore.getState().licenseForMap(4)).toBe('licensed');
+    // The full license opens the next casino, not its table.
+    expect(useProgressionStore.getState().isMapUnlocked(4)).toBe(true);
+    expect(useProgressionStore.getState().licenseForMap(4)).toBe('none');
     expect(useProgressionStore.getState().licenseForMap(5)).toBe('none');
   });
 

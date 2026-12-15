@@ -916,11 +916,9 @@ describe('training store — live tables', () => {
     for (let level = 1; level < FLASH_LEVELS_PER_MAP; level++) {
       expect(dojo.completeTrainingLevel(1, level, 3).tableUnlocked).toBe(false);
     }
-    // Luna Luxe's table is open from the start, and so is Io Inferno — but the
-    // ladder has not recorded Io as earned until the boss falls.
-    expect(useProgressionStore.getState().licenseForMap(1)).toBe('licensed');
-    expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(true);
-    expect(useProgressionStore.getState().unlockedMapIds).not.toContain(2);
+    // Five of six: the table is still closed, and so is Io Inferno.
+    expect(useProgressionStore.getState().isTableOpen(1)).toBe(false);
+    expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(false);
 
     // Zero Hero, every round right.
     store().load(1, 6);
@@ -936,9 +934,11 @@ describe('training store — live tables', () => {
     expect(store().outcome?.tableUnlocked).toBe(true);
     expect(useDojoStore.getState().isMapFlashComplete(1)).toBe(true);
     expect(useDojoStore.getState().nextFlashLevel(1)).toBeNull();
+    expect(useProgressionStore.getState().isTableOpen(1)).toBe(true);
     expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(true);
+    expect(useProgressionStore.getState().isTableOpen(2)).toBe(false);
     expect(useProgressionStore.getState().unlockedMapIds).toContain(2);
-    expect(useProgressionStore.getState().licenseForMap(2)).toBe('licensed');
+    expect(useProgressionStore.getState().licenseForMap(2)).toBe('none');
   });
 
   it('paces table beats from the speed preset, not the settings dealer speed', () => {

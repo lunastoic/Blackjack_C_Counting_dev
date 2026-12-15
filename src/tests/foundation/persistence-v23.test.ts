@@ -36,6 +36,7 @@ describe('v22 → v23 migration', () => {
   it('leaves opened casinos open', () => {
     const parsed = saveDataSchema.parse(runMigrations(v22Save(), 22));
     expect(parsed.progression.unlockedMapIds).toEqual([1, 2, 3]);
-    expect(parsed.progression.licenses).toMatchObject({ '2': 'licensed', '3': 'licensed' });
+    // v24 then closes every table whose six levels are not cleared.
+    expect(parsed.progression.licenses).toEqual({});
   });
 });

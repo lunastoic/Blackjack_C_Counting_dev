@@ -32,8 +32,8 @@ export function createDefaultSave(): SaveData {
       level: INITIAL_PROGRESS.level,
       xpIntoLevel: INITIAL_PROGRESS.xpIntoLevel,
       unlockedMapIds: [1],
-      // Luna Luxe's table is open from the first launch (tables open with their casino).
-      licenses: { '1': 'licensed' },
+      // No table is open on a fresh save: each opens once its casino's six levels are cleared.
+      licenses: {},
     },
     settings: {
       soundEnabled: DEFAULT_SETTINGS.soundEnabled,

@@ -67,14 +67,15 @@ export default function HowToPlayScreen() {
           </Text>
         </SectionCard>
 
-        <SectionCard title="Earn your seat — table licenses">
+        <SectionCard title="Earn your seat — tables and casinos">
           <Text style={styles.body}>
-            The count sprint is the front door at every casino. Hit 3 in a row to earn a
-            <Text style={styles.bodyStrong}> table permit</Text> — the blackjack floor opens with
-            bets capped at a tenth of the table max. Run the full 9 for the
-            <Text style={styles.bodyStrong}> full license</Text> — the cap lifts for good and
-            the next casino on the strip opens.
-            Each casino issues its own license, and the shoes grow with the house: Luna Luxe
+            Every casino has six training levels. Clear all six and two things open:
+            <Text style={styles.bodyStrong}> that casino&apos;s table</Text>, where you play real
+            hands for chips, and <Text style={styles.bodyStrong}>the next casino</Text> with six
+            new levels. A table stays locked until its own six levels are cleared.
+            {'\n\n'}
+            Chips are the shortcut: pay a locked casino&apos;s price on the level map and it opens
+            at once, table included. The shoes grow with the house: Luna Luxe
             deals 1 deck, Io Inferno 2, Europa 4, Ganymede 6, Titan and Kepler 8 — so the true
             count gets harder to read exactly as your counting gets stronger.
           </Text>

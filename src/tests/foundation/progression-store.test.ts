@@ -46,14 +46,11 @@ describe('progression store', () => {
   });
 
   describe('map unlocks', () => {
-    it('Luna Luxe and Io Inferno are open by default, tables included; the rest are locked', () => {
-      for (const id of [1, 2]) {
-        expect(useProgressionStore.getState().isMapUnlocked(id)).toBe(true);
-        expect(useProgressionStore.getState().licenseForMap(id)).toBe('licensed');
-      }
-      // Open is not earned: the ladder still records Io Inferno in order.
+    it('only Luna Luxe is open by default, its table closed; the rest are locked', () => {
+      expect(useProgressionStore.getState().isMapUnlocked(1)).toBe(true);
+      expect(useProgressionStore.getState().isTableOpen(1)).toBe(false);
       expect(useProgressionStore.getState().unlockedMapIds).toEqual([1]);
-      for (const id of [3, 4, 5, 6]) {
+      for (const id of [2, 3, 4, 5, 6]) {
         expect(useProgressionStore.getState().isMapUnlocked(id)).toBe(false);
         expect(useProgressionStore.getState().licenseForMap(id)).toBe('none');
       }
@@ -63,23 +60,35 @@ describe('progression store', () => {
       expect(useProgressionStore.getState().canUnlockMap(3)).toBe(true);
       expect(useProgressionStore.getState().canUnlockMap(4)).toBe(true);
       expect(useProgressionStore.getState().canUnlockMap(1)).toBe(false); // already open
-      expect(useProgressionStore.getState().canUnlockMap(2)).toBe(false); // never locked
+      expect(useProgressionStore.getState().canUnlockMap(2)).toBe(true);
 
       expect(useProgressionStore.getState().unlockMap(3)).toBe(true);
       expect(useProgressionStore.getState().isMapUnlocked(3)).toBe(true);
       expect(useProgressionStore.getState().unlockMap(3)).toBe(false); // once
       expect(useProgressionStore.getState().canUnlockMap(3)).toBe(false);
-      // An always-open casino is still recorded as earned once its turn comes — without a reveal.
       expect(useProgressionStore.getState().unlockMap(2)).toBe(true);
       expect(useProgressionStore.getState().unlockedMapIds).toEqual([1, 3, 2]);
-      expect(useProgressionStore.getState().pendingRevealMapId).toBe(3);
+      expect(useProgressionStore.getState().pendingRevealMapId).toBe(2);
       expect(useProgressionStore.getState().unlockMap(2)).toBe(false); // once
     });
 
-    it('opens the table with the casino', () => {
-      expect(useProgressionStore.getState().licenseForMap(3)).toBe('none');
+    it('an earned casino opens without its table', () => {
       useProgressionStore.getState().unlockMap(3);
-      expect(useProgressionStore.getState().licenseForMap(3)).toBe('licensed');
+      expect(useProgressionStore.getState().isMapUnlocked(3)).toBe(true);
+      expect(useProgressionStore.getState().isTableOpen(3)).toBe(false);
+    });
+
+    it('clearing all six levels opens that table and the next casino', () => {
+      useDojoStore.getState().hydrate(createDefaultSave().dojo);
+      for (let level = 1; level <= 5; level++) {
+        useDojoStore.getState().completeTrainingLevel(1, level, 2);
+      }
+      expect(useProgressionStore.getState().isTableOpen(1)).toBe(false);
+      expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(false);
+      expect(useDojoStore.getState().completeTrainingLevel(1, 6, 2).tableUnlocked).toBe(true);
+      expect(useProgressionStore.getState().isTableOpen(1)).toBe(true);
+      expect(useProgressionStore.getState().isMapUnlocked(2)).toBe(true);
+      expect(useProgressionStore.getState().isTableOpen(2)).toBe(false);
     });
 
     it('queues a one-time reveal for the Select Map screen when a casino unlocks', () => {
@@ -122,6 +131,21 @@ describe('progression store', () => {
       expect(mapUnlockCost(99)).toBeNull();
     });
 
+    it('Io Inferno costs 100,000 chips and the chips really leave the bankroll', () => {
+      useEconomyStore.setState({ chips: 99_999 });
+      expect(store().buyMap(2)).toBe(false);
+      expect(chips()).toBe(99_999);
+      expect(store().isMapUnlocked(2)).toBe(false);
+
+      useEconomyStore.setState({ chips: 120_000 });
+      expect(store().buyMap(2)).toBe(true);
+      expect(chips()).toBe(20_000);
+      expect(store().isMapUnlocked(2)).toBe(true);
+      expect(store().isTableOpen(2)).toBe(true);
+      expect(store().buyMap(2)).toBe(false); // never charged twice
+      expect(chips()).toBe(20_000);
+    });
+
     it('debits the price once and opens the casino, its table and its reveal', () => {
       useEconomyStore.setState({ chips: 255_000 });
       expect(store().buyMap(3)).toBe(true);
@@ -142,8 +166,8 @@ describe('progression store', () => {
 
     it('never charges twice for a casino that is already open', () => {
       useEconomyStore.setState({ chips: 300_000 });
-      // Io Inferno was never locked, so it is never for sale.
-      expect(store().buyMap(2)).toBe(false);
+      // Luna Luxe was never locked, so it is never for sale.
+      expect(store().buyMap(1)).toBe(false);
       expect(chips()).toBe(300_000);
       expect(store().buyMap(3)).toBe(true);
       expect(store().buyMap(3)).toBe(false);
@@ -201,7 +225,8 @@ describe('progression store', () => {
         useDojoStore.getState().completeTrainingLevel(3, level, 2);
       }
       expect(store().isMapUnlocked(4)).toBe(true);
-      expect(store().licenseForMap(4)).toBe('licensed');
+      expect(store().isTableOpen(3)).toBe(true); // bought: open from the purchase
+      expect(store().isTableOpen(4)).toBe(false); // earned: needs its own levels
       expect(useEconomyStore.getState().chips).toBeGreaterThan(0); // star chips only
     });
   });
@@ -236,7 +261,7 @@ describe('progression store', () => {
         licenses: { '1': 'licensed', '3': 'permit' },
       });
       expect(useProgressionStore.getState().licenseForMap(1)).toBe('licensed');
-      expect(useProgressionStore.getState().licenseForMap(2)).toBe('licensed'); // always open
+      expect(useProgressionStore.getState().licenseForMap(2)).toBe('none');
       expect(useProgressionStore.getState().licenseForMap(3)).toBe('permit');
       expect(useProgressionStore.getState().licenseForMap(4)).toBe('none');
     });

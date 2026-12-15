@@ -109,8 +109,8 @@ const PULSE_MS = 1100;
 /**
  * Select Map: one casino card at a time, swipe to slide between them. Each
  * card carries its art, its bet ceiling, and the six-level training ladder;
- * the table opens with the casino. The next casino opens when the ladder is
- * cleared, or early for its chip price.
+ * the table opens once the ladder is cleared, and the next casino with it.
+ * A locked casino can also be bought for chips, table included.
  */
 export default function LevelMapScreen() {
   const router = useRouter();
@@ -152,6 +152,7 @@ export default function LevelMapScreen() {
   const pace = useDojoStore((state) => state.flashPace);
   const unlockedMapIds = useProgressionStore((state) => state.unlockedMapIds);
   const canUnlockMap = useProgressionStore((state) => state.canUnlockMap);
+  const licenses = useProgressionStore((state) => state.licenses);
   const buyMap = useProgressionStore((state) => state.buyMap);
   const chips = useEconomyStore((state) => state.chips);
   const debugUnlockAll = useFlashDebugStore((state) => FLASH_DEBUG_AVAILABLE && state.unlockAll);
@@ -334,6 +335,7 @@ export default function LevelMapScreen() {
             pace={pace}
             unlocked={isAlwaysOpenMap(item.id) || unlockedMapIds.includes(item.id) || debugUnlockAll}
             unlockAll={debugUnlockAll}
+            tableOpen={licenses[item.id] !== undefined || debugUnlockAll}
             price={canUnlockMap(item.id) ? mapUnlockCost(item.id) : null}
             onUnlock={() => offerUnlock(item)}
             reveal={item.id === revealing || item.id === pendingReveal}
@@ -402,6 +404,8 @@ interface MapCardProps {
   readonly pace: Readonly<Record<string, number>>;
   readonly unlocked: boolean;
   readonly unlockAll: boolean;
+  /** The table can be played: all six levels cleared, or the casino was bought. */
+  readonly tableOpen: boolean;
   /** Chip price when this is the next casino and can be bought early; null otherwise. */
   readonly price: number | null;
   /** Tap on a buyable lock. Returns false when the lock should just rattle. */
@@ -425,6 +429,7 @@ function MapCard({
   pace,
   unlocked,
   unlockAll,
+  tableOpen,
   price,
   onUnlock,
   reveal,
@@ -441,7 +446,7 @@ function MapCard({
   /** The reward pop-up over this card, by slot. */
   const [reward, setReward] = useState<{ slot: RewardSlot } | null>(null);
   const next = nextFlashLevel(progress, map.id);
-  // The table opens with the casino; the ladder only tracks training progress.
+  // The table opens once the ladder is cleared (or with a casino bought for chips).
   const cleared = next === null;
   const remaining = next === null ? 0 : FLASH_LEVELS_PER_MAP - next + 1;
   const previous = mapById(map.id - 1);
@@ -600,7 +605,17 @@ function MapCard({
 
   // The open table breathes a soft gold glow so it's the obvious next tap.
   const pulse = useSharedValue(0);
-  const playable = stage === 'open';
+  const playable = stage === 'open' && tableOpen;
+  const toGo = `${remaining} more level${remaining === 1 ? '' : 's'}`;
+
+  /** A tap on the closed table says what opens it. */
+  function explainTable() {
+    void haptics.warning();
+    Alert.alert(
+      'Table locked',
+      `Clear all ${FLASH_LEVELS_PER_MAP} levels at ${map.name} to open its table. ${toGo[0].toUpperCase()}${toGo.slice(1)} to go.`,
+    );
+  }
   useEffect(() => {
     if (playable && !reducedMotion) {
       pulse.set(
@@ -658,7 +673,9 @@ function MapCard({
       ? `Locked · finish ${previous?.name ?? 'the previous casino'}`
       : cleared
         ? `All ${FLASH_LEVELS_PER_MAP} levels cleared · max bet ${formatChips(map.maxBet)}`
-        : `${levelsLabel} to clear · max bet ${formatChips(map.maxBet)}`;
+        : tableOpen
+          ? `${levelsLabel} to clear · max bet ${formatChips(map.maxBet)}`
+          : `Clear ${toGo} to open the table`;
     // The ink base shows under the face; the wrapper stays unclipped for its shadow.
     return (
       <View style={{ width, height: height + MODERN_CARD_DROP, marginRight: isLast ? 0 : CARD_GAP }}>
@@ -711,14 +728,17 @@ function MapCard({
                   ) : (
                     <>
                       {/* The honest way in first; the chips are the shortcut. */}
+                      {price !== null ? <Text style={styles.lockOrModern}>Two ways in</Text> : null}
                       <Text style={styles.lockHintModern}>
-                        Unlock by completing all of {previous?.name ?? 'the previous casino'}’s levels
+                        {price !== null ? '1 · ' : ''}Clear all {FLASH_LEVELS_PER_MAP} levels at{' '}
+                        {previous?.name ?? 'the previous casino'} · free
                       </Text>
                       {price !== null ? (
                         <>
                           <Text style={styles.lockOrModern}>or</Text>
+                          <Text style={styles.lockHintModern}>2 · Pay chips you win at the tables</Text>
                           <View style={styles.lockPriceModern}>
-                            <Text style={styles.lockTextModern}>UNLOCK · {formatChips(price)} CHIPS</Text>
+                            <Text style={styles.lockTextModern}>PAY {formatChips(price)} CHIPS</Text>
                           </View>
                         </>
                       ) : null}
@@ -738,17 +758,32 @@ function MapCard({
 
           {!locked ? (
             <Animated.View style={[styles.footModern, contentStyle]} pointerEvents="box-none">
-              <ArcadeButton
-                label="Play Table"
-                leading="▶"
-                sublabel={`max bet ${formatChips(map.maxBet)}`}
-                variant="gold"
-                size="large"
-                disabled={!playable}
-                dimDisabled={false}
-                onPress={onTable}
-                accessibilityLabel={`Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`}
-              />
+              {tableOpen ? (
+                <ArcadeButton
+                  label="Play Table"
+                  leading="▶"
+                  sublabel={`max bet ${formatChips(map.maxBet)}`}
+                  variant="gold"
+                  size="large"
+                  disabled={!playable}
+                  dimDisabled={false}
+                  onPress={onTable}
+                  accessibilityLabel={`Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`}
+                />
+              ) : (
+                <ArcadeButton
+                  label="Table Locked"
+                  leading={<Ionicons name="lock-closed" size={20} color={colors.arcadeInk} />}
+                  sublabel={`clear ${toGo} to open`}
+                  variant="gold"
+                  size="large"
+                  disabled={stage !== 'open'}
+                  dimDisabled={false}
+                  onPress={explainTable}
+                  style={styles.tableLockedModern}
+                  accessibilityLabel={`${map.name} table locked. Clear ${toGo} to open it.`}
+                />
+              )}
             </Animated.View>
           ) : null}
         </View>
@@ -841,7 +876,9 @@ function MapCard({
               ? `Finish level ${FLASH_LEVELS_PER_MAP} at ${previous?.name ?? 'the previous casino'}`
               : cleared
                 ? `All ${FLASH_LEVELS_PER_MAP} levels cleared · max bet ${formatChips(map.maxBet)}`
-                : `${remaining} level${remaining === 1 ? '' : 's'} to clear · max bet ${formatChips(map.maxBet)}`}
+                : tableOpen
+                  ? `${remaining} level${remaining === 1 ? '' : 's'} to clear · max bet ${formatChips(map.maxBet)}`
+                  : `Clear ${toGo} to open the table`}
           </Text>
         )}
       </View>
@@ -863,19 +900,25 @@ function MapCard({
       </View>
 
       {/* The table button runs edge to edge along the foot of the card: a
-          glowing gold hero — the table is open as soon as the casino is. */}
+          glowing gold hero once the ladder is cleared, a closed lock before. */}
       {!locked ? (
         <Animated.View style={[contentStyle, styles.tableGlow, pulseStyle]}>
           <PressableScale
-            accessibilityLabel={`Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`}
-            onPress={onTable}
-            disabled={!playable}
-            style={styles.tableButton}
+            accessibilityLabel={
+              tableOpen
+                ? `Play blackjack at ${map.name}, max bet ${formatChips(map.maxBet)}`
+                : `${map.name} table locked. Clear ${toGo} to open it.`
+            }
+            onPress={tableOpen ? onTable : explainTable}
+            disabled={stage !== 'open'}
+            style={[styles.tableButton, !tableOpen && styles.tableLockedModern]}
           >
-            <Ionicons name="play" size={22} color={colors.textOnGold} />
+            <Ionicons name={tableOpen ? 'play' : 'lock-closed'} size={22} color={colors.textOnGold} />
             <View style={styles.tableButtonCopy}>
-              <Text style={styles.tableButtonText}>PLAY TABLE</Text>
-              <Text style={styles.tableButtonSub}>max bet {formatChips(map.maxBet)}</Text>
+              <Text style={styles.tableButtonText}>{tableOpen ? 'PLAY TABLE' : 'TABLE LOCKED'}</Text>
+              <Text style={styles.tableButtonSub}>
+                {tableOpen ? `max bet ${formatChips(map.maxBet)}` : `clear ${toGo} to open`}
+              </Text>
             </View>
           </PressableScale>
         </Animated.View>
@@ -1249,15 +1292,24 @@ const styles = StyleSheet.create({
   },
   /** "Unlock by completing all of Luna Luxe Casino's levels" — the way in. */
   lockHintModern: {
+    backgroundColor: 'rgba(8, 6, 10, 0.72)',
+    borderRadius: radii.sm,
+    overflow: 'hidden',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
     fontFamily: fonts.mono,
     fontSize: fontSizes.small,
     lineHeight: 19,
     color: colors.arcadeCream,
     textAlign: 'center',
-    maxWidth: 220,
+    maxWidth: 240,
     textShadowColor: colors.chipShadow,
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 0,
+  },
+  /** The closed table: the gold button, dulled. */
+  tableLockedModern: {
+    opacity: 0.72,
   },
   lockOrModern: {
     fontFamily: fonts.display,
