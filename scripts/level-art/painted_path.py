@@ -15,7 +15,8 @@ import os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'maps', 'painted')
-W, H = 941, 1672   # design canvas
+W, H = 950, 1650   # design canvas
+TOP = 0.34         # the top surface's height for its width
 S = 2              # baked pixels per design pixel
 PAD = 44           # room for the glow round a segment
 
@@ -24,8 +25,8 @@ MAPS = {
     'europa': {
         'glow': (40, 200, 255),
         'core': (225, 250, 255),
-        'pedestals': [(218, 1184, 177, 1273), (570, 1108, 167, 1191), (296, 949, 164, 1028),
-                      (639, 871, 157, 947), (390, 726, 149, 794), (704, 648, 146, 712)],
+        'pedestals': [(220, 1139, 193, 1197), (581, 1064, 182, 1125), (300, 910, 175, 967),
+                      (645, 836, 170, 887), (390, 700, 160, 747), (705, 631, 153, 671)],
     },
 }
 
@@ -35,8 +36,8 @@ def silhouettes(peds):
     m = Image.new('L', (W * S, H * S), 0)
     d = ImageDraw.Draw(m)
     for x, y, w, face in peds:
-        rx, ry = w / 2 + 3, w * 0.24 + 3
-        bottom = 2 * face - y - 2 * (w * 0.24)
+        rx, ry = w / 2 + 3, w * TOP / 2 + 3
+        bottom = 2 * face - y - w * TOP
         for cy in (y, bottom):
             d.ellipse([(x - rx) * S, (cy - ry) * S, (x + rx) * S, (cy + ry) * S], fill=255)
         d.rectangle([(x - rx) * S, y * S, (x + rx) * S, bottom * S], fill=255)

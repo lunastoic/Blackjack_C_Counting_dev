@@ -34,6 +34,7 @@ import {
   trainingLevelsForMap,
 } from '../../engine/dojo';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { fonts } from '../../theme';
 import { LevelNodeState, levelNodeState, RewardNode } from './LevelPath';
 
 /** The picture's own glow colour: the current level's ring and the crown. */
@@ -47,8 +48,7 @@ const NUMBER_RATIO = 0.36;
 /** The row of stars, as a share of its pedestal's width. */
 const STARS_RATIO = 0.55;
 /** Side of the table's lock badge and of a mystery reward, in design pixels. */
-const DOOR_LOCK = 96;
-const DOOR_HIT = 190;
+const DOOR_LOCK = 64;
 const REWARD_SIZE = 70;
 const REWARD_LABEL_MAX = 140;
 const MIN_TAP = 44;
@@ -67,7 +67,7 @@ interface PaintedSceneProps {
 /** The painted picture, filling a screen of this size. */
 export function PaintedScene({ map, width, height }: PaintedSceneProps) {
   const art = PAINTED_MAP_ART[map.artKey];
-  const frame = paintedFrame(width, height);
+  const frame = paintedFrame(width, height, PAINTED_MAPS[map.artKey]?.focusX);
   if (!art) {
     return null;
   }
@@ -126,7 +126,7 @@ export function PaintedLevelPath({
 }: PaintedLevelPathProps) {
   const layout = PAINTED_MAPS[map.artKey];
   const art = PAINTED_MAP_ART[map.artKey];
-  const frame = paintedFrame(width, height);
+  const frame = paintedFrame(width, height, layout?.focusX);
   if (!layout || !art) {
     return null;
   }
@@ -168,6 +168,11 @@ export function PaintedLevelPath({
       })}
 
       <PaintedDoor
+        sign={{
+          ...at(layout.sign.x, layout.sign.y),
+          width: layout.sign.width * frame.scale,
+          height: layout.sign.height * frame.scale,
+        }}
         center={at(layout.door.x, layout.door.y)}
         scale={frame.scale}
         map={map}
@@ -364,13 +369,13 @@ function PaintedPedestalNode({
       {level === FLASH_LEVELS_PER_MAP ? (
         <MaterialCommunityIcons
           name="crown"
-          size={numberSize * 0.8}
+          size={numberSize * 0.62}
           color={CYAN}
           style={[
             styles.crown,
             {
-              left: cx - numberSize * 0.4,
-              top: head - ry - numberSize * 0.86,
+              left: cx - numberSize * 0.31,
+              top: head - ry - numberSize * 0.62,
               opacity: locked ? 0.6 : 1,
             },
           ]}
@@ -428,6 +433,9 @@ function PaintedPedestalNode({
 }
 
 interface PaintedDoorProps {
+  /** The sign over the doors, in screen points. */
+  readonly sign: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** The middle of the doors, in screen points. */
   readonly center: { readonly x: number; readonly y: number };
   readonly scale: number;
   readonly map: CasinoMap;
@@ -436,8 +444,12 @@ interface PaintedDoorProps {
   readonly onPress: () => void;
 }
 
-/** The casino doorway is the way into the table: a lock badge while it is closed, a breathing ring once open. */
-function PaintedDoor({ center, scale, map, open, disabled, onPress }: PaintedDoorProps) {
+/**
+ * The casino's sign and doors are the way into the table: the sign reads
+ * "Blackjack Table" (lit once open), with a lock on the doors while the
+ * table is closed and a breathing ring once it is open.
+ */
+function PaintedDoor({ sign, center, scale, map, open, disabled, onPress }: PaintedDoorProps) {
   const reducedMotion = useReducedMotion();
   const breath = useSharedValue(0);
   useEffect(() => {
@@ -469,8 +481,10 @@ function PaintedDoor({ center, scale, map, open, disabled, onPress }: PaintedDoo
     transform: [{ scale: 0.9 + breath.value * 0.16 }],
   }));
 
-  const hit = Math.max(DOOR_HIT * scale, MIN_TAP);
   const lock = DOOR_LOCK * scale;
+  // One tap target: the sign and the doors under it.
+  const width = Math.max(sign.width, MIN_TAP);
+  const height = Math.max(center.y + lock / 2 - sign.y, MIN_TAP);
   return (
     <Pressable
       accessibilityRole="button"
@@ -481,21 +495,25 @@ function PaintedDoor({ center, scale, map, open, disabled, onPress }: PaintedDoo
       }
       disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.door,
-        {
-          left: center.x - hit / 2,
-          top: center.y - hit / 2,
-          width: hit,
-          height: hit,
-        },
-      ]}
+      style={[styles.door, { left: sign.x + sign.width / 2 - width / 2, top: sign.y, width, height }]}
     >
-      {open ? (
-        <Animated.View style={[styles.doorRing, { width: lock, height: lock, borderRadius: lock / 2 }, ringStyle]} />
-      ) : (
-        <Image source={appAssets.icons.lock} style={{ width: lock, height: lock }} contentFit="contain" />
-      )}
+      <View style={[styles.sign, { width: sign.width, height: sign.height }]}>
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.signText, { fontSize: sign.height * 0.62 }, !open && styles.signTextOff]}
+        >
+          BLACKJACK TABLE
+        </Text>
+      </View>
+      <View style={[styles.doorMark, { top: center.y - sign.y - lock / 2, width: lock, height: lock }]}>
+        {open ? (
+          <Animated.View style={[styles.doorRing, { width: lock, height: lock, borderRadius: lock / 2 }, ringStyle]} />
+        ) : (
+          <Image source={appAssets.icons.lock} style={{ width: lock, height: lock }} contentFit="contain" />
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -554,6 +572,30 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   door: {
+    position: 'absolute',
+    alignItems: 'center',
+  },
+  sign: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  signText: {
+    fontFamily: fonts.display,
+    color: '#FFE9A8',
+    letterSpacing: 1,
+    includeFontPadding: false,
+    textShadowColor: '#FFC93C',
+    textShadowRadius: 6,
+    textShadowOffset: { width: 0, height: 0 },
+  },
+  /** Table closed: the sign is unlit. */
+  signTextOff: {
+    color: '#8FA6C8',
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowRadius: 2,
+  },
+  doorMark: {
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',

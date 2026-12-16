@@ -4,8 +4,8 @@
  * Every coordinate here is in the picture's design space, whatever the size
  * of the asset or the screen.
  */
-export const PAINTED_CANVAS_WIDTH = 941;
-export const PAINTED_CANVAS_HEIGHT = 1672;
+export const PAINTED_CANVAS_WIDTH = 950;
+export const PAINTED_CANVAS_HEIGHT = 1650;
 
 export interface PaintedPedestal {
   /** Centre of the pedestal's top surface. */
@@ -26,8 +26,12 @@ export interface PaintedBox {
 export interface PaintedMapLayout {
   /** Levels 1–6, in order. Nudge these to move a level's overlays. */
   readonly pedestals: readonly PaintedPedestal[];
-  /** The casino doorway: the Blackjack Table's lock badge and tap target. */
+  /** The blank sign over the casino's doors: it reads "Blackjack Table". */
+  readonly sign: PaintedBox;
+  /** The casino doorway under the sign: the closed table's lock sits here. */
   readonly door: { readonly x: number; readonly y: number };
+  /** Where the picture is wider than its frame, the share of the overflow cropped off the left (0.5 centres it). */
+  readonly focusX: number;
   /** Where each baked path segment (level n → n + 1) sits; from scripts/level-art/painted_path.py. */
   readonly paths: readonly PaintedBox[];
 }
@@ -36,26 +40,29 @@ export interface PaintedMapLayout {
 export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
   europa: {
     pedestals: [
-      { x: 218, y: 1184, width: 177, faceY: 1273 },
-      { x: 570, y: 1108, width: 167, faceY: 1191 },
-      { x: 296, y: 949, width: 164, faceY: 1028 },
-      { x: 639, y: 871, width: 157, faceY: 947 },
-      { x: 390, y: 726, width: 149, faceY: 794 },
-      { x: 704, y: 648, width: 146, faceY: 712 },
+      { x: 220, y: 1139, width: 193, faceY: 1197 },
+      { x: 581, y: 1064, width: 182, faceY: 1125 },
+      { x: 300, y: 910, width: 175, faceY: 967 },
+      { x: 645, y: 836, width: 170, faceY: 887 },
+      { x: 390, y: 700, width: 160, faceY: 747 },
+      { x: 705, y: 631, width: 153, faceY: 671 },
     ],
-    door: { x: 710, y: 500 },
+    sign: { x: 548, y: 454, width: 302, height: 48 },
+    door: { x: 697, y: 526 },
+    // The casino stands right of centre: keep its sign and flags inside the frame.
+    focusX: 0.62,
     paths: [
-      { x: 174, y: 1147, width: 440, height: 170 },
-      { x: 252, y: 984, width: 362, height: 251 },
-      { x: 252, y: 903, width: 431, height: 169 },
-      { x: 346, y: 750, width: 337, height: 241 },
-      { x: 346, y: 668, width: 402, height: 170 },
+      { x: 176, y: 1081, width: 449, height: 160 },
+      { x: 256, y: 923, width: 369, height: 246 },
+      { x: 256, y: 843, width: 433, height: 168 },
+      { x: 346, y: 703, width: 343, height: 228 },
+      { x: 346, y: 627, width: 403, height: 164 },
     ],
   },
 };
 
 /** The top surface is an ellipse this tall for its width. */
-export const PAINTED_TOP_RATIO = 0.48;
+export const PAINTED_TOP_RATIO = 0.34;
 
 /** A pedestal's silhouette: its top ellipse's radii and the centre of the ellipse at its foot. */
 export function paintedPedestalShape(pedestal: PaintedPedestal): { rx: number; ry: number; footY: number } {
@@ -71,12 +78,12 @@ export interface PaintedFrame {
   readonly top: number;
 }
 
-/** The canvas scaled evenly to fill a screen of this size, centred, the overflow clipped. */
-export function paintedFrame(width: number, height: number): PaintedFrame {
+/** The canvas scaled evenly to fill a frame of this size, the overflow clipped (off the sides by `focusX`). */
+export function paintedFrame(width: number, height: number, focusX = 0.5): PaintedFrame {
   const scale = Math.max(width / PAINTED_CANVAS_WIDTH, height / PAINTED_CANVAS_HEIGHT);
   return {
     scale,
-    left: (width - PAINTED_CANVAS_WIDTH * scale) / 2,
+    left: (width - PAINTED_CANVAS_WIDTH * scale) * focusX,
     top: (height - PAINTED_CANVAS_HEIGHT * scale) / 2,
   };
 }
