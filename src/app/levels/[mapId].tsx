@@ -116,7 +116,7 @@ const PULSE_MS = 1100;
 export default function LevelMapScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height: screenHeight } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const { mapId } = useLocalSearchParams<{ mapId: string }>();
   const parsed = Number(mapId);
   const initialIndex = Math.max(
@@ -127,8 +127,7 @@ export default function LevelMapScreen() {
   const cardWidth = modern
     ? width - MODERN_PAGER_LEFT - MODERN_PAGER_RIGHT
     : Math.round(width * CARD_WIDTH_RATIO);
-  // Modern: each page is the whole screen, so a painted map can fill it; the card sits in the slot under the header.
-  const snap = modern ? width : cardWidth + CARD_GAP;
+  const snap = cardWidth + CARD_GAP;
   const sidePadding = (width - cardWidth) / 2;
 
   const [active, setActive] = useState(initialIndex);
@@ -136,8 +135,6 @@ export default function LevelMapScreen() {
   // Cards fill the pager's height exactly — measured, since a horizontal list
   // gives its rows no height of their own.
   const [pagerHeight, setPagerHeight] = useState(0);
-  /** Modern: where the card slot starts, from the top of the screen. */
-  const [slotTop, setSlotTop] = useState(0);
   const cardHeight = modern
     ? Math.min(Math.max(0, pagerHeight - MODERN_CARD_FOOT), MODERN_CARD_MAX_HEIGHT)
     : Math.min(Math.max(0, pagerHeight - spacing.md), CARD_MAX_HEIGHT);
@@ -245,60 +242,6 @@ export default function LevelMapScreen() {
     return true;
   }
 
-  const pager = (
-    <FlatList
-      ref={listRef}
-      style={modern ? StyleSheet.absoluteFill : styles.pager}
-      onLayout={
-        modern
-          ? undefined
-          : (event: LayoutChangeEvent) => setPagerHeight(Math.floor(event.nativeEvent.layout.height))
-      }
-      data={CASINO_MAPS}
-      horizontal
-      snapToInterval={snap}
-      snapToAlignment="start"
-      decelerationRate="fast"
-      bounces={false}
-      showsHorizontalScrollIndicator={false}
-      initialScrollIndex={initialIndex}
-      contentContainerStyle={modern ? undefined : { paddingHorizontal: sidePadding, alignItems: 'center' }}
-      getItemLayout={(_, index) => ({ length: snap, offset: snap * index, index })}
-      onMomentumScrollEnd={onScrollEnd}
-      keyExtractor={(map) => String(map.id)}
-      renderItem={({ item, index }) => (
-        <MapCard
-          map={item}
-          width={cardWidth}
-          height={cardHeight}
-          modern={modern}
-          page={{
-            width,
-            height: screenHeight,
-            top: slotTop,
-            bottom: Math.max(0, screenHeight - slotTop - pagerHeight),
-          }}
-          isActive={index === active}
-          isLast={index === CASINO_MAPS.length - 1}
-          progress={progress}
-          pace={pace}
-          unlocked={isAlwaysOpenMap(item.id) || unlockedMapIds.includes(item.id) || debugUnlockAll}
-          unlockAll={debugUnlockAll}
-          tableOpen={licenses[item.id] !== undefined || debugUnlockAll}
-          price={canUnlockMap(item.id) ? mapUnlockCost(item.id) : null}
-          onUnlock={() => offerUnlock(item)}
-          reveal={item.id === revealing || item.id === pendingReveal}
-          onRevealed={finishReveal}
-          onSelectLevel={(level) => openLevel(item, level)}
-          onTable={() => openTable(item)}
-          onQuiz={() =>
-            router.push({ pathname: '/quiz/[mapId]', params: { mapId: String(item.id) } })
-          }
-        />
-      )}
-    />
-  );
-
   return (
     <View
       style={[
@@ -319,9 +262,8 @@ export default function LevelMapScreen() {
           accessible={false}
         />
       ) : null}
-      {modern ? pager : null}
       {modern ? (
-        <View style={styles.hudModern} pointerEvents="box-none">
+        <View style={styles.hudModern}>
           {/* Select Map is home: no button on the left, just the room to keep the title centred. */}
           <View style={styles.hudSpacer} />
           <ArcadeMarquee
@@ -351,18 +293,57 @@ export default function LevelMapScreen() {
         </View>
       )}
 
-      {modern ? (
-        <View
-          style={[styles.pager, styles.pagerModern]}
-          pointerEvents="none"
-          onLayout={(event: LayoutChangeEvent) => {
-            setSlotTop(Math.floor(event.nativeEvent.layout.y));
-            setPagerHeight(Math.floor(event.nativeEvent.layout.height));
-          }}
-        />
-      ) : (
-        pager
-      )}
+      <FlatList
+        ref={listRef}
+        style={[styles.pager, modern && styles.pagerModern]}
+        onLayout={(event: LayoutChangeEvent) =>
+          setPagerHeight(Math.floor(event.nativeEvent.layout.height))
+        }
+        data={CASINO_MAPS}
+        horizontal
+        snapToInterval={snap}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        bounces={false}
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={initialIndex}
+        contentContainerStyle={
+          modern
+            ? {
+                paddingLeft: MODERN_PAGER_LEFT,
+                paddingRight: MODERN_PAGER_RIGHT,
+                alignItems: 'flex-start',
+              }
+            : { paddingHorizontal: sidePadding, alignItems: 'center' }
+        }
+        getItemLayout={(_, index) => ({ length: snap, offset: snap * index, index })}
+        onMomentumScrollEnd={onScrollEnd}
+        keyExtractor={(map) => String(map.id)}
+        renderItem={({ item, index }) => (
+          <MapCard
+            map={item}
+            width={cardWidth}
+            height={cardHeight}
+            modern={modern}
+            isActive={index === active}
+            isLast={index === CASINO_MAPS.length - 1}
+            progress={progress}
+            pace={pace}
+            unlocked={isAlwaysOpenMap(item.id) || unlockedMapIds.includes(item.id) || debugUnlockAll}
+            unlockAll={debugUnlockAll}
+            tableOpen={licenses[item.id] !== undefined || debugUnlockAll}
+            price={canUnlockMap(item.id) ? mapUnlockCost(item.id) : null}
+            onUnlock={() => offerUnlock(item)}
+            reveal={item.id === revealing || item.id === pendingReveal}
+            onRevealed={finishReveal}
+            onSelectLevel={(level) => openLevel(item, level)}
+            onTable={() => openTable(item)}
+            onQuiz={() =>
+              router.push({ pathname: '/quiz/[mapId]', params: { mapId: String(item.id) } })
+            }
+          />
+        )}
+      />
 
       {FLASH_DEBUG_AVAILABLE ? (
         <View style={styles.devRow}>
@@ -413,8 +394,6 @@ interface MapCardProps {
   readonly width: number;
   readonly height: number;
   readonly modern: boolean;
-  /** Modern: the whole page this card sits in, and the slot inside it left clear by the header and the foot. */
-  readonly page: { readonly width: number; readonly height: number; readonly top: number; readonly bottom: number };
   readonly isActive: boolean;
   readonly isLast: boolean;
   readonly progress: FlashProgress;
@@ -440,7 +419,6 @@ function MapCard({
   width,
   height,
   modern,
-  page,
   isActive,
   isLast,
   progress,
@@ -696,165 +674,120 @@ function MapCard({
         : tableOpen
           ? `${levelsLabel} to clear · max bet ${formatChips(map.maxBet)}`
           : `Clear ${toGo} to open the table`;
-    const lockPaneNode =
-      stage !== 'open' ? (
-        <Animated.View style={[styles.lockPane, styles.lockPaneModern, paneStyle]} pointerEvents="box-none">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={lockLabel}
-            disabled={!locked}
-            hitSlop={spacing.md}
-            onPress={rattleLock}
-          >
-            <Animated.View style={[styles.lockBody, shakeStyle]}>
-              <View style={styles.lockBadge}>
-                <AnimatedImage
-                  source={appAssets.icons.lock}
-                  style={[styles.lockIcon, lockStyle]}
-                  contentFit="contain"
-                />
-                <AnimatedImage
-                  source={appAssets.icons.unlock}
-                  style={[styles.lockIcon, styles.lockIconOver, unlockStyle]}
-                  contentFit="contain"
-                />
-              </View>
-              {!locked ? (
-                <Text style={styles.lockTextModern}>UNLOCKED</Text>
-              ) : (
-                <>
-                  {/* The honest way in first; the chips are the shortcut. */}
-                  {price !== null ? <Text style={styles.lockOrModern}>Two ways in</Text> : null}
-                  <Text style={styles.lockHintModern}>
-                    {price !== null ? '1 · ' : ''}Clear all {FLASH_LEVELS_PER_MAP} levels at{' '}
-                    {previous?.name ?? 'the previous casino'} · free
-                  </Text>
-                  {price !== null ? (
-                    <>
-                      <Text style={styles.lockOrModern}>or</Text>
-                      <Text style={styles.lockHintModern}>2 · Pay chips you win at the tables</Text>
-                      <View style={styles.lockPriceModern}>
-                        <Text style={styles.lockTextModern}>PAY {formatChips(price)} CHIPS</Text>
-                      </View>
-                    </>
-                  ) : null}
-                </>
-              )}
-            </Animated.View>
-          </Pressable>
-        </Animated.View>
-      ) : null;
-    const rewardSheet = reward ? (
-      <RewardRevealSheet
-        visible
-        map={map}
-        slot={reward.slot}
-        claimed={rewardsOpened.has(rewardKey(map.id, reward.slot))}
-        equipped={reward.slot === 1 && giftCover(map.id) === deckCover && rewardsOpened.has(rewardKey(map.id, 1))}
-        onClaim={() => claimReward(reward.slot)}
-        onEquip={() => equipReward(reward.slot)}
-        onClose={() => setReward(null)}
-      />
-    ) : null;
-
-    if (hasPaintedMap(map)) {
-      // A painted map fills the page; the header and the Play button are pinned over it.
-      const picked = pickedLevel !== null && isFlashLevelUnlocked(progress, map.id, pickedLevel) ? pickedLevel : null;
-      const selected = unlockAll && pickedLevel !== null ? pickedLevel : (picked ?? next ?? FLASH_LEVELS_PER_MAP);
-      const selectedTitle = trainingLevelsForMap(map.id).find((spec) => spec.level === selected)?.title ?? '';
-      return (
-        <View style={[styles.paintedPage, { width: page.width, height: page.height }]}>
-          <PaintedScene map={map} width={page.width} height={page.height} />
-          {!locked ? (
-            <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
-              <PaintedLevelPath
-                map={map}
-                progress={progress}
-                rewardsOpened={rewardsOpened}
-                onReward={onReward}
-                width={page.width}
-                height={page.height}
-                selected={selected}
-                onSelect={(level) => {
-                  void haptics.lightTap();
-                  setPickedLevel(level);
-                }}
-                interactive={stage === 'open'}
-                unlockAll={unlockAll}
-                tableOpen={tableOpen}
-                onTable={tableOpen ? onTable : explainTable}
-              />
-            </Animated.View>
-          ) : null}
-          {lockPaneNode}
-
-          <LinearGradient
-            colors={['#7B1E2B', '#3F0D16']}
-            style={[styles.paintedPlate, { top: page.top }]}
-            pointerEvents="none"
-          >
-            <Text style={styles.paintedTitle} numberOfLines={1} adjustsFontSizeToFit>
-              {map.name.toUpperCase()}
-            </Text>
-            <Text style={styles.paintedSub} numberOfLines={1} adjustsFontSizeToFit>
-              {status.toUpperCase()}
-            </Text>
-          </LinearGradient>
-
-          {stage === 'open' ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={`Play level ${selected}, ${selectedTitle}`}
-              onPress={() => onSelectLevel(selected)}
-              style={[styles.paintedPlay, { bottom: page.bottom + spacing.md }]}
-            >
-              <Text style={styles.paintedPlayTitle}>PLAY LEVEL {selected}</Text>
-              <Text style={styles.paintedPlaySub} numberOfLines={1}>
-                {selectedTitle}
-              </Text>
-            </PressableScale>
-          ) : null}
-
-          {rewardSheet}
-        </View>
-      );
-    }
-
-    // The card sits in its slot on the page. The ink base shows under the face; the wrapper stays unclipped for its shadow.
+    // A painted map: one picture fills the card's face, and a Play button starts the picked level.
+    const painted = hasPaintedMap(map);
+    const picked = pickedLevel !== null && isFlashLevelUnlocked(progress, map.id, pickedLevel) ? pickedLevel : null;
+    const selected = unlockAll && pickedLevel !== null ? pickedLevel : (picked ?? next ?? FLASH_LEVELS_PER_MAP);
+    const selectedTitle = trainingLevelsForMap(map.id).find((spec) => spec.level === selected)?.title ?? '';
+    // The ink base shows under the face; the wrapper stays unclipped for its shadow.
     return (
-      <View style={{ width: page.width, height: page.height }}>
-      <View style={{ position: 'absolute', left: MODERN_PAGER_LEFT, top: page.top, width, height: height + MODERN_CARD_DROP }}>
+      <View style={{ width, height: height + MODERN_CARD_DROP, marginRight: isLast ? 0 : CARD_GAP }}>
         <View style={styles.cardModernBase} />
         <View style={[styles.cardModernFace, { height }]}>
           {/* The painted scene fills the face; its chips are the levels, laid live on top. */}
-          <DepthScene
-            map={map}
-            width={faceWidth}
-            height={faceHeight}
-            inset={SHADOW_BOX_WALL}
-            tableOpen={tableOpen && !locked}
-          />
-          {!locked ? (
-            <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
-              <DepthLevelPath
+          {painted ? (
+            <>
+              <PaintedScene map={map} width={faceWidth} height={faceHeight} />
+              {!locked ? (
+                <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
+                  <PaintedLevelPath
+                    map={map}
+                    progress={progress}
+                    rewardsOpened={rewardsOpened}
+                    onReward={onReward}
+                    width={faceWidth}
+                    height={faceHeight}
+                    selected={selected}
+                    onSelect={(level) => {
+                      void haptics.lightTap();
+                      setPickedLevel(level);
+                    }}
+                    interactive={stage === 'open'}
+                    unlockAll={unlockAll}
+                    tableOpen={tableOpen}
+                    onTable={tableOpen ? onTable : explainTable}
+                  />
+                </Animated.View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <DepthScene
                 map={map}
-                progress={progress}
-                rewardsOpened={rewardsOpened}
-                onReward={onReward}
                 width={faceWidth}
                 height={faceHeight}
                 inset={SHADOW_BOX_WALL}
-                onSelect={onSelectLevel}
-                interactive={stage === 'open'}
-                unlockAll={unlockAll}
-                tableOpen={tableOpen}
-                onTable={tableOpen ? onTable : explainTable}
+                tableOpen={tableOpen && !locked}
               />
-            </Animated.View>
-          ) : null}
+              {!locked ? (
+                <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
+                  <DepthLevelPath
+                    map={map}
+                    progress={progress}
+                    rewardsOpened={rewardsOpened}
+                    onReward={onReward}
+                    width={faceWidth}
+                    height={faceHeight}
+                    inset={SHADOW_BOX_WALL}
+                    onSelect={onSelectLevel}
+                    interactive={stage === 'open'}
+                    unlockAll={unlockAll}
+                    tableOpen={tableOpen}
+                    onTable={tableOpen ? onTable : explainTable}
+                  />
+                </Animated.View>
+              ) : null}
+            </>
+          )}
           <ShadowBoxFrame />
 
-          {lockPaneNode}
+          {stage !== 'open' ? (
+            <Animated.View style={[styles.lockPane, styles.lockPaneModern, paneStyle]} pointerEvents="box-none">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={lockLabel}
+                disabled={!locked}
+                hitSlop={spacing.md}
+                onPress={rattleLock}
+              >
+                <Animated.View style={[styles.lockBody, shakeStyle]}>
+                  <View style={styles.lockBadge}>
+                    <AnimatedImage
+                      source={appAssets.icons.lock}
+                      style={[styles.lockIcon, lockStyle]}
+                      contentFit="contain"
+                    />
+                    <AnimatedImage
+                      source={appAssets.icons.unlock}
+                      style={[styles.lockIcon, styles.lockIconOver, unlockStyle]}
+                      contentFit="contain"
+                    />
+                  </View>
+                  {!locked ? (
+                    <Text style={styles.lockTextModern}>UNLOCKED</Text>
+                  ) : (
+                    <>
+                      {/* The honest way in first; the chips are the shortcut. */}
+                      {price !== null ? <Text style={styles.lockOrModern}>Two ways in</Text> : null}
+                      <Text style={styles.lockHintModern}>
+                        {price !== null ? '1 · ' : ''}Clear all {FLASH_LEVELS_PER_MAP} levels at{' '}
+                        {previous?.name ?? 'the previous casino'} · free
+                      </Text>
+                      {price !== null ? (
+                        <>
+                          <Text style={styles.lockOrModern}>or</Text>
+                          <Text style={styles.lockHintModern}>2 · Pay chips you win at the tables</Text>
+                          <View style={styles.lockPriceModern}>
+                            <Text style={styles.lockTextModern}>PAY {formatChips(price)} CHIPS</Text>
+                          </View>
+                        </>
+                      ) : null}
+                    </>
+                  )}
+                </Animated.View>
+              </Pressable>
+            </Animated.View>
+          ) : null}
 
           <View style={styles.headModern} pointerEvents="box-none">
             <ArcadeMarquee title={map.name} subtitle={status} subtitleSpacing={1} />
@@ -863,10 +796,34 @@ function MapCard({
           {/* The scene shows through between the marquee and the button. */}
           <View style={styles.pathWrapModern} pointerEvents="none" />
 
+          {painted && stage === 'open' ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`Play level ${selected}, ${selectedTitle}`}
+              onPress={() => onSelectLevel(selected)}
+              style={styles.paintedPlay}
+            >
+              <Text style={styles.paintedPlayTitle}>PLAY LEVEL {selected}</Text>
+              <Text style={styles.paintedPlaySub} numberOfLines={1}>
+                {selectedTitle}
+              </Text>
+            </PressableScale>
+          ) : null}
+
         </View>
 
-        {rewardSheet}
-      </View>
+        {reward ? (
+          <RewardRevealSheet
+            visible
+            map={map}
+            slot={reward.slot}
+            claimed={rewardsOpened.has(rewardKey(map.id, reward.slot))}
+            equipped={reward.slot === 1 && giftCover(map.id) === deckCover && rewardsOpened.has(rewardKey(map.id, 1))}
+            onClaim={() => claimReward(reward.slot)}
+            onEquip={() => equipReward(reward.slot)}
+            onClose={() => setReward(null)}
+          />
+        ) : null}
       </View>
     );
   }
@@ -1302,64 +1259,35 @@ const styles = StyleSheet.create({
   hudMarquee: {
     flex: 1,
   },
-  paintedPage: {
-    overflow: 'hidden',
-    backgroundColor: colors.arcadeNight,
-  },
-  /** The casino's name on a painted map: a dark-red plate with a thin lighter edge. */
-  paintedPlate: {
-    position: 'absolute',
-    left: MODERN_PAGER_LEFT,
-    right: MODERN_PAGER_RIGHT,
-    zIndex: 3,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#C2606C',
-    paddingVertical: 9,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  paintedTitle: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  paintedSub: {
-    marginTop: 2,
-    color: '#FFC93C',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
+  /** A painted map's Play button, inside the frame at the foot of the card. */
   paintedPlay: {
     position: 'absolute',
-    left: MODERN_PAGER_LEFT,
-    right: MODERN_PAGER_RIGHT,
+    left: SHADOW_BOX_WALL + 8,
+    right: SHADOW_BOX_WALL + 8,
+    bottom: SHADOW_BOX_WALL + 8,
     zIndex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 18,
+    paddingVertical: 8,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: '#6B4A00',
-    borderBottomWidth: 6,
+    borderBottomWidth: 5,
     backgroundColor: '#FFC928',
     shadowColor: '#000000',
     shadowOpacity: 0.5,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
   paintedPlayTitle: {
     color: '#2A1B00',
-    fontSize: 24,
+    fontSize: 21,
     fontWeight: '900',
     letterSpacing: 1,
   },
   paintedPlaySub: {
     color: '#5A3E00',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.4,
   },
