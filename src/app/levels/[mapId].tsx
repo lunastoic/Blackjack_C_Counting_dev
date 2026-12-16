@@ -78,8 +78,8 @@ const CARD_MAX_HEIGHT = 600;
  * Modern: the card sits centred with its neighbours peeking in at the edges;
  * the foot under it doubles as the home-indicator room.
  */
-const MODERN_PAGER_LEFT = 32;
-const MODERN_PAGER_RIGHT = 32;
+const MODERN_PAGER_LEFT = 24;
+const MODERN_PAGER_RIGHT = 24;
 const MODERN_PAGER_TOP = 6;
 const MODERN_CARD_FOOT = 34;
 const MODERN_CARD_MAX_HEIGHT = 720;
@@ -675,7 +675,13 @@ function MapCard({
         <View style={styles.cardModernBase} />
         <View style={[styles.cardModernFace, { height }]}>
           {/* The painted scene fills the face; its chips are the levels, laid live on top. */}
-          <DepthScene map={map} width={faceWidth} height={faceHeight} tableOpen={tableOpen && !locked} />
+          <DepthScene
+            map={map}
+            width={faceWidth}
+            height={faceHeight}
+            inset={SHADOW_BOX_WALL}
+            tableOpen={tableOpen && !locked}
+          />
           {!locked ? (
             <Animated.View style={[StyleSheet.absoluteFill, contentStyle]} pointerEvents="box-none">
               <DepthLevelPath
@@ -685,6 +691,7 @@ function MapCard({
                 onReward={onReward}
                 width={faceWidth}
                 height={faceHeight}
+                inset={SHADOW_BOX_WALL}
                 onSelect={onSelectLevel}
                 interactive={stage === 'open'}
                 unlockAll={unlockAll}
@@ -947,10 +954,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
     borderRadius: radii.xl - MODERN_CARD_OUTLINE,
     borderWidth: SHADOW_BOX_WALL,
-    borderTopColor: '#1E080C',
-    borderLeftColor: '#2B0D12',
-    borderRightColor: '#3A1219',
-    borderBottomColor: '#72303A',
+    // One colour all round: the frame reads as an even border.
+    borderColor: '#2B0D12',
   },
   shadowBoxOpening: {
     flex: 1,
@@ -1230,8 +1235,9 @@ const styles = StyleSheet.create({
   },
   /** The casino's marquee, painted above the lock pane so it stays readable. */
   headModern: {
-    marginTop: 10,
-    marginHorizontal: 14,
+    // Inside the frame's opening, the same distance from its top and sides.
+    marginTop: SHADOW_BOX_WALL + 8,
+    marginHorizontal: SHADOW_BOX_WALL + 8,
     zIndex: 3,
   },
   pathWrapModern: {

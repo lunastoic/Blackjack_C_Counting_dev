@@ -650,20 +650,33 @@ interface DepthSceneProps {
   readonly height: number;
   /** Height of whatever covers the foot of the face (the play button): the levels stay above it. */
   readonly footInset?: number;
+  /** Depth of the frame laid over the face's edges: the scene fits inside it. */
+  readonly inset?: number;
   /** False shows the casino with its table closed: dimmed, sign unlit, a lock over the doors. */
   readonly tableOpen?: boolean;
 }
 
-/** The painted scene of a casino's level map, covering a card face of this size. */
-export function DepthScene({ map, width, height, footInset = 0, tableOpen = true }: DepthSceneProps) {
-  const frame = depthSceneFrame(width, height, footInset);
+/**
+ * The painted scene of a casino's level map, fitted across a card face of this
+ * size. Where the face is taller than the scene, the sky carries on above it
+ * (the scene again, flipped, so the join has no seam).
+ */
+export function DepthScene({ map, width, height, footInset = 0, inset = 0, tableOpen = true }: DepthSceneProps) {
+  const frame = depthSceneFrame(width, height, footInset, inset);
+  const source = (tableOpen ? MAP_DEPTH_ART : MAP_DEPTH_LOCKED_ART)[map.artKey];
+  const box = { position: 'absolute', left: frame.left, width: frame.width, height: frame.height } as const;
   return (
-    <Image
-      source={(tableOpen ? MAP_DEPTH_ART : MAP_DEPTH_LOCKED_ART)[map.artKey]}
-      style={{ position: 'absolute', left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
-      contentFit="fill"
-      accessibilityIgnoresInvertColors
-    />
+    <>
+      {frame.top > 0 ? (
+        <Image
+          source={source}
+          style={[box, { top: frame.top - frame.height + 1, transform: [{ scaleY: -1 }] }]}
+          contentFit="fill"
+          accessible={false}
+        />
+      ) : null}
+      <Image source={source} style={[box, { top: frame.top }]} contentFit="fill" accessibilityIgnoresInvertColors />
+    </>
   );
 }
 
@@ -671,6 +684,8 @@ type DepthLevelPathProps = Omit<ModernLevelPathProps, 'unlockAll'> & {
   readonly unlockAll?: boolean;
   /** The same inset its `DepthScene` was given. */
   readonly footInset?: number;
+  /** The same inset its `DepthScene` was given. */
+  readonly inset?: number;
   /** The casino building is the way into the table: lit and pulsing when open. */
   readonly tableOpen?: boolean;
   /** A tap on the casino's sign and doors — open or locked; the caller decides what happens. */
@@ -693,12 +708,13 @@ export function DepthLevelPath({
   interactive,
   unlockAll = false,
   footInset = 0,
+  inset = 0,
   tableOpen = false,
   onTable,
 }: DepthLevelPathProps) {
   const layout = DEPTH_MAPS[map.artKey];
   const levels = trainingLevelsForMap(map.id);
-  const frame = depthSceneFrame(width, height, footInset);
+  const frame = depthSceneFrame(width, height, footInset, inset);
   const nextLevel = interactive ? nextFlashLevel(progress, map.id) : null;
   // A player who has never earned a star gets a beacon on the first casino's level 1.
   const fresh = map.id === 1 && isFlashFresh(progress);

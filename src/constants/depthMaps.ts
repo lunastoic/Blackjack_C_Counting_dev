@@ -7,13 +7,6 @@
  */
 export const DEPTH_SCENE_WIDTH = 365;
 export const DEPTH_SCENE_HEIGHT = 700;
-/**
- * When the card is squatter than the scene, this share of the crop comes off
- * the sky. None: the casino's spires must stay clear of the card's nameplate,
- * so the crop comes off the foot (as far as the nearest chip's stars allow).
- */
-export const DEPTH_SCENE_TOP_CROP = 0;
-
 export interface DepthChip {
   /** Centre of the chip's top face. */
   readonly x: number;
@@ -77,26 +70,25 @@ export interface DepthSceneFrame {
 
 /** Lowest thing the app draws on the scene: the stars under the nearest chip. */
 const DEPTH_LABEL_FLOOR = 616;
-/** The play button is opaque, so the scene may stop this far short of the face's foot behind it. */
-const DEPTH_FOOT_SLACK = 18;
 
 /**
- * Where the scene sits in a card face of this size: it covers the face,
- * cropping the overflow. `footInset` is the strip at the foot hidden by the
- * play button — the scene slides up, as far as it can while still reaching
- * behind the button, so the nearest chip's name and stars stay clear of it.
+ * Where the scene sits in a card face of this size. The whole width of the
+ * scene shows inside the face's frame (`inset` deep on every side), so no chip
+ * is cut by the frame. A taller face leaves room above the scene, which the
+ * caller fills with more sky; a squatter one crops the foot first, down to
+ * the nearest chip's stars (above anything `footInset` covers), then the sky.
  */
-export function depthSceneFrame(width: number, height: number, footInset = 0): DepthSceneFrame {
-  const scale = Math.max(width / DEPTH_SCENE_WIDTH, height / DEPTH_SCENE_HEIGHT);
-  const sceneWidth = DEPTH_SCENE_WIDTH * scale;
+export function depthSceneFrame(width: number, height: number, footInset = 0, inset = 0): DepthSceneFrame {
+  const innerHeight = height - inset * 2;
+  const scale = (width - inset * 2) / DEPTH_SCENE_WIDTH;
   const sceneHeight = DEPTH_SCENE_HEIGHT * scale;
-  const spare = height - sceneHeight;
-  const clear = height - footInset - DEPTH_LABEL_FLOOR * scale;
+  const spare = innerHeight - sceneHeight;
+  const clear = innerHeight - footInset - DEPTH_LABEL_FLOOR * scale;
   return {
     scale,
-    left: (width - sceneWidth) / 2,
-    top: Math.max(spare - (footInset > 0 ? DEPTH_FOOT_SLACK : 0), Math.min(spare * DEPTH_SCENE_TOP_CROP, clear)),
-    width: sceneWidth,
+    left: inset,
+    top: inset + (spare >= 0 ? spare : Math.max(spare, Math.min(0, clear))),
+    width: DEPTH_SCENE_WIDTH * scale,
     height: sceneHeight,
   };
 }
