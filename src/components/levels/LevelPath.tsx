@@ -150,7 +150,7 @@ interface Point {
   readonly y: number;
 }
 
-function levelNodeState(
+export function levelNodeState(
   progress: FlashProgress,
   mapId: number,
   level: number,
@@ -1082,7 +1082,7 @@ interface RewardNodeProps {
  *   opened  — claimed: a grey rim and a ✓, so it reads as used
  * Its label sits beside it, so the river keeps its spacing.
  */
-function RewardNode({
+export function RewardNode({
   mapId,
   slot,
   state,

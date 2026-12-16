@@ -1,0 +1,569 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React, { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { appAssets, PAINTED_MAP_ART } from '../../assets/registry';
+import {
+  PAINTED_CANVAS_HEIGHT,
+  PAINTED_CANVAS_WIDTH,
+  PAINTED_MAPS,
+  PaintedFrame,
+  paintedFrame,
+  PaintedPedestal,
+  paintedPedestalShape,
+} from '../../constants/paintedMaps';
+import { CasinoMap } from '../../engine/betting/casino';
+import {
+  FLASH_LEVELS_PER_MAP,
+  FlashProgress,
+  flashStars,
+  nextFlashLevel,
+  REWARD_LEVEL,
+  REWARD_SLOTS,
+  rewardState,
+  RewardSlot,
+  trainingLevelsForMap,
+} from '../../engine/dojo';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { LevelNodeState, levelNodeState, RewardNode } from './LevelPath';
+
+/** The picture's own glow colour: the current level's ring and the crown. */
+const CYAN = '#5FE3FF';
+const GOLD = '#FFC93C';
+const STAR_COUNT = 3;
+/** One breath of the current level's ring, in and out. */
+const RING_MS = 1100;
+/** A level's number, as a share of its pedestal's width. */
+const NUMBER_RATIO = 0.36;
+/** The row of stars, as a share of its pedestal's width. */
+const STARS_RATIO = 0.55;
+/** Side of the table's lock badge and of a mystery reward, in design pixels. */
+const DOOR_LOCK = 96;
+const DOOR_HIT = 190;
+const REWARD_SIZE = 70;
+const REWARD_LABEL_MAX = 140;
+const MIN_TAP = 44;
+
+/** True when this casino's map is a painted picture rather than a card. */
+export function hasPaintedMap(map: CasinoMap): boolean {
+  return PAINTED_MAPS[map.artKey] !== undefined && PAINTED_MAP_ART[map.artKey] !== undefined;
+}
+
+interface PaintedSceneProps {
+  readonly map: CasinoMap;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The painted picture, filling a screen of this size. */
+export function PaintedScene({ map, width, height }: PaintedSceneProps) {
+  const art = PAINTED_MAP_ART[map.artKey];
+  const frame = paintedFrame(width, height);
+  if (!art) {
+    return null;
+  }
+  return (
+    <Image
+      source={art.background}
+      style={{
+        position: 'absolute',
+        left: frame.left,
+        top: frame.top,
+        width: PAINTED_CANVAS_WIDTH * frame.scale,
+        height: PAINTED_CANVAS_HEIGHT * frame.scale,
+      }}
+      contentFit="fill"
+      accessibilityIgnoresInvertColors
+    />
+  );
+}
+
+interface PaintedLevelPathProps {
+  readonly map: CasinoMap;
+  readonly progress: FlashProgress;
+  readonly rewardsOpened: ReadonlySet<string>;
+  readonly onReward: (slot: RewardSlot) => void;
+  readonly width: number;
+  readonly height: number;
+  /** The level the Play button will start. */
+  readonly selected: number;
+  /** A tap on an unlocked pedestal. */
+  readonly onSelect: (level: number) => void;
+  readonly interactive: boolean;
+  readonly unlockAll?: boolean;
+  readonly tableOpen: boolean;
+  /** A tap on the casino doorway — open or locked; the caller decides what happens. */
+  readonly onTable: () => void;
+}
+
+/**
+ * The live layer over a `PaintedScene` of the same size: the glowing path,
+ * and on each pedestal its number, stars, lock shade, ring and tap target,
+ * all placed with the picture's own scale and offset.
+ */
+export function PaintedLevelPath({
+  map,
+  progress,
+  rewardsOpened,
+  onReward,
+  width,
+  height,
+  selected,
+  onSelect,
+  interactive,
+  unlockAll = false,
+  tableOpen,
+  onTable,
+}: PaintedLevelPathProps) {
+  const layout = PAINTED_MAPS[map.artKey];
+  const art = PAINTED_MAP_ART[map.artKey];
+  const frame = paintedFrame(width, height);
+  if (!layout || !art) {
+    return null;
+  }
+  const levels = trainingLevelsForMap(map.id);
+  const current = interactive ? nextFlashLevel(progress, map.id) : null;
+  const states = levels.map((spec) => levelNodeState(progress, map.id, spec.level, interactive, unlockAll));
+  const at = (x: number, y: number) => ({
+    x: frame.left + x * frame.scale,
+    y: frame.top + y * frame.scale,
+  });
+
+  return (
+    <View style={{ width, height }}>
+      {/* A segment is lit once the level it leads to is open. */}
+      {layout.paths.map((box, index) => {
+        const lit = states[index + 1] !== undefined && states[index + 1] !== 'locked';
+        const source = art.paths[index];
+        if (!source) {
+          return null;
+        }
+        const origin = at(box.x, box.y);
+        return (
+          <Image
+            key={`path-${index}`}
+            source={lit ? source.lit : source.dim}
+            style={{
+              position: 'absolute',
+              left: origin.x,
+              top: origin.y,
+              width: box.width * frame.scale,
+              height: box.height * frame.scale,
+              opacity: lit ? 1 : 0.25,
+            }}
+            contentFit="fill"
+            accessible={false}
+            pointerEvents="none"
+          />
+        );
+      })}
+
+      <PaintedDoor
+        center={at(layout.door.x, layout.door.y)}
+        scale={frame.scale}
+        map={map}
+        open={tableOpen}
+        disabled={!interactive}
+        onPress={onTable}
+      />
+
+      {REWARD_SLOTS.map((slot) => {
+        const from = layout.pedestals[REWARD_LEVEL[slot] - 1];
+        const to = layout.pedestals[REWARD_LEVEL[slot]];
+        if (!from || !to) {
+          return null;
+        }
+        const center = at((from.x + to.x) / 2, (from.faceY + to.faceY) / 2);
+        const size = Math.round(REWARD_SIZE * frame.scale);
+        const side = center.x < width / 2 ? 'right' : 'left';
+        const room = side === 'right' ? width - center.x : center.x;
+        const state = rewardState(progress, rewardsOpened, map.id, slot);
+        return (
+          <RewardNode
+            key={`reward-${slot}`}
+            mapId={map.id}
+            slot={slot}
+            state={state}
+            center={center}
+            size={size}
+            pathWidth={width}
+            labelSide={side}
+            pill={state === 'ready'}
+            labelWidth={Math.max(0, Math.min(REWARD_LABEL_MAX, Math.floor(room - size / 2 - 4)))}
+            onPress={() => onReward(slot)}
+          />
+        );
+      })}
+
+      {levels.map((spec, index) => {
+        const pedestal = layout.pedestals[index];
+        if (!pedestal) {
+          return null;
+        }
+        return (
+          <PaintedPedestalNode
+            key={spec.level}
+            level={spec.level}
+            title={spec.title}
+            pedestal={pedestal}
+            frame={frame}
+            state={states[index]}
+            current={spec.level === current}
+            selected={spec.level === selected}
+            stars={flashStars(progress, map.id, spec.level)}
+            onPress={() => onSelect(spec.level)}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+interface PaintedPedestalNodeProps {
+  readonly level: number;
+  readonly title: string;
+  readonly pedestal: PaintedPedestal;
+  readonly frame: PaintedFrame;
+  readonly state: LevelNodeState;
+  /** The level to play next: its ring pulses. */
+  readonly current: boolean;
+  readonly selected: boolean;
+  readonly stars: number;
+  readonly onPress: () => void;
+}
+
+function PaintedPedestalNode({
+  level,
+  title,
+  pedestal,
+  frame,
+  state,
+  current,
+  selected,
+  stars,
+  onPress,
+}: PaintedPedestalNodeProps) {
+  const reducedMotion = useReducedMotion();
+  const locked = state === 'locked';
+  const s = frame.scale;
+  const shape = paintedPedestalShape(pedestal);
+  const rx = shape.rx * s;
+  const ry = shape.ry * s;
+  const body = (shape.footY - pedestal.y) * s;
+  // The node's box is the pedestal's silhouette, with room above for the crown.
+  const head = ry * 1.9;
+  const boxWidth = Math.max(rx * 2, MIN_TAP);
+  const boxHeight = Math.max(head + body + ry, MIN_TAP);
+  const left = frame.left + pedestal.x * s - boxWidth / 2;
+  const top = frame.top + pedestal.y * s - head;
+  const cx = boxWidth / 2;
+  const numberSize = pedestal.width * NUMBER_RATIO * s;
+  const starsWidth = pedestal.width * STARS_RATIO * s;
+  const starSize = starsWidth / STAR_COUNT;
+  const faceTop = (pedestal.faceY - pedestal.y) * s + head;
+
+  const pulse = useSharedValue(0);
+  useEffect(() => {
+    if (current && !reducedMotion) {
+      pulse.set(
+        withRepeat(
+          withSequence(
+            withTiming(1, {
+              duration: RING_MS,
+              easing: Easing.inOut(Easing.sin),
+            }),
+            withTiming(0, {
+              duration: RING_MS,
+              easing: Easing.inOut(Easing.sin),
+            }),
+          ),
+          -1,
+          true,
+        ),
+      );
+    } else {
+      cancelAnimation(pulse);
+      pulse.set(current ? 0.7 : 0);
+    }
+    return () => cancelAnimation(pulse);
+  }, [current, reducedMotion, pulse]);
+  // The ring is a circle squashed to the top surface's ellipse.
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.55 + pulse.value * 0.45,
+    shadowOpacity: 0.5 + pulse.value * 0.5,
+    transform: [{ scaleX: 1 + pulse.value * 0.05 }, { scaleY: (ry / rx) * (1 + pulse.value * 0.05) }],
+  }));
+
+  const ellipse = (centerY: number) => ({
+    position: 'absolute' as const,
+    left: cx - rx,
+    top: centerY - rx,
+    width: rx * 2,
+    height: rx * 2,
+    borderRadius: rx,
+    transform: [{ scaleY: ry / rx }],
+  });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        locked
+          ? `Level ${level}, ${title}, locked`
+          : `Level ${level}, ${title}, ${stars} of ${STAR_COUNT} stars${selected ? ', selected' : ''}`
+      }
+      accessibilityState={{ disabled: locked, selected }}
+      disabled={locked}
+      onPress={onPress}
+      style={{
+        position: 'absolute',
+        left,
+        top,
+        width: boxWidth,
+        height: boxHeight,
+      }}
+    >
+      {locked ? (
+        // One group, so the three shapes darken the pedestal evenly where they overlap.
+        <View style={[StyleSheet.absoluteFill, styles.shade]} pointerEvents="none">
+          <View style={[ellipse(head), styles.ink]} />
+          <View
+            style={[
+              styles.ink,
+              {
+                position: 'absolute',
+                left: cx - rx,
+                top: head,
+                width: rx * 2,
+                height: body,
+              },
+            ]}
+          />
+          <View style={[ellipse(head + body), styles.ink]} />
+        </View>
+      ) : null}
+
+      {current ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[ellipse(head), styles.ring, { borderWidth: Math.max(2, 5 * s), shadowRadius: 14 * s }, ringStyle]}
+        />
+      ) : selected && !locked ? (
+        <View pointerEvents="none" style={[ellipse(head), styles.picked, { borderWidth: Math.max(2, 4 * s) }]} />
+      ) : null}
+
+      {level === FLASH_LEVELS_PER_MAP ? (
+        <MaterialCommunityIcons
+          name="crown"
+          size={numberSize * 0.8}
+          color={CYAN}
+          style={[
+            styles.crown,
+            {
+              left: cx - numberSize * 0.4,
+              top: head - ry - numberSize * 0.86,
+              opacity: locked ? 0.6 : 1,
+            },
+          ]}
+        />
+      ) : null}
+
+      <Text
+        allowFontScaling={false}
+        style={[
+          styles.number,
+          {
+            left: 0,
+            width: boxWidth,
+            top: head - numberSize * 0.62,
+            fontSize: numberSize,
+            lineHeight: numberSize * 1.2,
+            opacity: locked ? 0.4 : 1,
+          },
+        ]}
+      >
+        {level}
+      </Text>
+      {locked ? (
+        <Ionicons
+          name="lock-closed"
+          size={numberSize * 0.42}
+          color="#FFFFFF"
+          style={[styles.lock, { left: cx + rx * 0.5, top: head - ry * 0.95 }]}
+        />
+      ) : null}
+
+      <View
+        style={[
+          styles.stars,
+          {
+            left: cx - starsWidth / 2,
+            top: faceTop - starSize / 2,
+            width: starsWidth,
+          },
+        ]}
+        pointerEvents="none"
+      >
+        {Array.from({ length: STAR_COUNT }, (_, index) => (
+          <Ionicons
+            key={index}
+            name={index < stars ? 'star' : 'star-outline'}
+            size={starSize * 0.92}
+            color={index < stars ? GOLD : '#FFFFFF'}
+            style={index < stars ? styles.starOn : styles.starOff}
+          />
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+interface PaintedDoorProps {
+  readonly center: { readonly x: number; readonly y: number };
+  readonly scale: number;
+  readonly map: CasinoMap;
+  readonly open: boolean;
+  readonly disabled: boolean;
+  readonly onPress: () => void;
+}
+
+/** The casino doorway is the way into the table: a lock badge while it is closed, a breathing ring once open. */
+function PaintedDoor({ center, scale, map, open, disabled, onPress }: PaintedDoorProps) {
+  const reducedMotion = useReducedMotion();
+  const breath = useSharedValue(0);
+  useEffect(() => {
+    if (open && !reducedMotion) {
+      breath.set(
+        withRepeat(
+          withSequence(
+            withTiming(1, {
+              duration: RING_MS,
+              easing: Easing.inOut(Easing.sin),
+            }),
+            withTiming(0, {
+              duration: RING_MS,
+              easing: Easing.inOut(Easing.sin),
+            }),
+          ),
+          -1,
+          true,
+        ),
+      );
+    } else {
+      cancelAnimation(breath);
+      breath.set(open ? 0.6 : 0);
+    }
+    return () => cancelAnimation(breath);
+  }, [open, reducedMotion, breath]);
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.35 + breath.value * 0.65,
+    transform: [{ scale: 0.9 + breath.value * 0.16 }],
+  }));
+
+  const hit = Math.max(DOOR_HIT * scale, MIN_TAP);
+  const lock = DOOR_LOCK * scale;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        open
+          ? `Play the ${map.name} blackjack table`
+          : `${map.name} blackjack table, opens after level ${FLASH_LEVELS_PER_MAP}`
+      }
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.door,
+        {
+          left: center.x - hit / 2,
+          top: center.y - hit / 2,
+          width: hit,
+          height: hit,
+        },
+      ]}
+    >
+      {open ? (
+        <Animated.View style={[styles.doorRing, { width: lock, height: lock, borderRadius: lock / 2 }, ringStyle]} />
+      ) : (
+        <Image source={appAssets.icons.lock} style={{ width: lock, height: lock }} contentFit="contain" />
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  shade: {
+    opacity: 0.45,
+  },
+  ink: {
+    backgroundColor: '#000000',
+  },
+  ring: {
+    borderColor: CYAN,
+    shadowColor: CYAN,
+    shadowOffset: { width: 0, height: 0 },
+  },
+  picked: {
+    borderColor: '#FFFFFF',
+    opacity: 0.85,
+  },
+  crown: {
+    position: 'absolute',
+    textShadowColor: CYAN,
+    textShadowRadius: 8,
+    textShadowOffset: { width: 0, height: 0 },
+  },
+  number: {
+    position: 'absolute',
+    textAlign: 'center',
+    color: '#FFFFFF',
+    fontFamily: 'ui-rounded',
+    fontWeight: '900',
+    includeFontPadding: false,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowRadius: 6,
+    textShadowOffset: { width: 0, height: 2 },
+  },
+  lock: {
+    position: 'absolute',
+    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowRadius: 4,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  stars: {
+    position: 'absolute',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  starOn: {
+    textShadowColor: 'rgba(0, 0, 0, 0.7)',
+    textShadowRadius: 3,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  starOff: {
+    opacity: 0.85,
+  },
+  door: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doorRing: {
+    borderWidth: 3,
+    borderColor: GOLD,
+    shadowColor: GOLD,
+    shadowOpacity: 0.9,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+  },
+});

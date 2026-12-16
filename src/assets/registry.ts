@@ -279,6 +279,20 @@ export const MAP_DEPTH_LOCKED_ART: Record<string, number> = {
   kepler: require('../../assets/maps/depth/kepler-locked.jpg'),
 };
 
+/** Painted level maps: the picture, and its baked path segments (level n → n + 1), lit and dim. */
+export const PAINTED_MAP_ART: Record<string, { background: number; paths: readonly { lit: number; dim: number }[] }> = {
+  europa: {
+    background: require('../../assets/maps/painted/europa.jpg'),
+    paths: [
+      { lit: require('../../assets/maps/painted/europa-path-1.png'), dim: require('../../assets/maps/painted/europa-path-1-dim.png') },
+      { lit: require('../../assets/maps/painted/europa-path-2.png'), dim: require('../../assets/maps/painted/europa-path-2-dim.png') },
+      { lit: require('../../assets/maps/painted/europa-path-3.png'), dim: require('../../assets/maps/painted/europa-path-3-dim.png') },
+      { lit: require('../../assets/maps/painted/europa-path-4.png'), dim: require('../../assets/maps/painted/europa-path-4-dim.png') },
+      { lit: require('../../assets/maps/painted/europa-path-5.png'), dim: require('../../assets/maps/painted/europa-path-5-dim.png') },
+    ],
+  },
+};
+
 export const appAssets = {
   branding: {
     /** 600×160 title art from the original AppAssets catalog. */
