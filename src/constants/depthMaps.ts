@@ -7,8 +7,12 @@
  */
 export const DEPTH_SCENE_WIDTH = 365;
 export const DEPTH_SCENE_HEIGHT = 700;
-/** When the card is squatter than the scene, this share of the crop comes off the sky. */
-export const DEPTH_SCENE_TOP_CROP = 0.7;
+/**
+ * When the card is squatter than the scene, this share of the crop comes off
+ * the sky. None: the casino's spires must stay clear of the card's nameplate,
+ * so the crop comes off the foot (as far as the nearest chip's stars allow).
+ */
+export const DEPTH_SCENE_TOP_CROP = 0;
 
 export interface DepthChip {
   /** Centre of the chip's top face. */

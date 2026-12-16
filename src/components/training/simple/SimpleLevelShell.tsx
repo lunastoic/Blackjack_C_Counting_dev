@@ -259,7 +259,7 @@ export function SimpleLevelShell({
   const checking = status === 'countCheck' || status === 'levelComplete';
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + PLAY_FOOT_LIFT }]}>
       {felt}
       {BRIGHT_FELTS.has(map.feltKey) ? <View style={styles.shade} pointerEvents="none" /> : null}
       <SimpleHeader title={`Level ${label} · ${spec.title}`} onBack={openLevelMap} />
@@ -317,6 +317,9 @@ export function SimpleLevelShell({
     </View>
   );
 }
+
+/** During play the answer buttons sit this far above the home indicator: in thumb reach, clear of the edge. */
+const PLAY_FOOT_LIFT = 44;
 
 /** A stub stage for a game whose board is not built yet. */
 export function GamePlaceholder({ name }: { name: string }) {
