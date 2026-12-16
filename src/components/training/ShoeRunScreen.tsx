@@ -406,8 +406,8 @@ export function ShoeRunScreen({ mapId, level, daily = false, drill }: ShoeRunScr
               ? `Daily Shoe · ${state.dayKey ?? ''}`
               : `Level ${level} · ${spec.title}`
         }
-        leftIcon={daily || drill ? 'arrow-back' : 'map-outline'}
-        leftAccessibilityLabel={daily || drill ? 'Back' : 'Level map'}
+        leftIcon={daily || drill ? 'arrow-back' : 'home'}
+        leftAccessibilityLabel={daily || drill ? 'Back' : 'Home'}
         onOpenMaps={openLevelMap}
         onOpenSettings={() => setSettingsOpen(true)}
         menuOpen={settingsOpen}

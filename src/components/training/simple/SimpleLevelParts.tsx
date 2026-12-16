@@ -37,11 +37,11 @@ export function SimpleHeader({ title, sub, onBack }: SimpleHeaderProps) {
       <Pressable
         onPress={onBack}
         accessibilityRole="button"
-        accessibilityLabel="Leave the level"
+        accessibilityLabel="Home"
         hitSlop={6}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}
       >
-        <Ionicons name="arrow-back" size={24} color={colors.arcadeGold} />
+        <Ionicons name="home" size={22} color={colors.arcadeGold} />
       </Pressable>
       <View style={[styles.plaque, sub ? styles.plaqueTall : null]}>
         <Text style={styles.plaqueText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>

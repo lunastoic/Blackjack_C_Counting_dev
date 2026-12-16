@@ -1317,8 +1317,8 @@ export function TrainingLevelScreen({
             ? `Preview drill · ${spec.title}`
             : `Level ${level} · ${spec.title}`
         }
-        leftIcon="map-outline"
-        leftAccessibilityLabel="Level map"
+        leftIcon="home"
+        leftAccessibilityLabel="Home"
         onOpenMaps={openLevelMap}
         onOpenSettings={() => setSettingsOpen(true)}
         menuOpen={settingsOpen}

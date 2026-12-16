@@ -28,6 +28,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appAssets, MAP_ART, MODERN_TABLE_FELTS } from '../../assets/registry';
 import {
+  ARCADE_SQUARE,
   ArcadeMarquee,
   arcadeShadow,
   ArcadeSquare,
@@ -74,11 +75,11 @@ const CARD_GAP = spacing.md;
 const CARD_MAX_HEIGHT = 600;
 
 /**
- * Modern: the card sits left with the next casino peeking in on the right;
+ * Modern: the card sits centred with its neighbours peeking in at the edges;
  * the foot under it doubles as the home-indicator room.
  */
-const MODERN_PAGER_LEFT = 24;
-const MODERN_PAGER_RIGHT = 40;
+const MODERN_PAGER_LEFT = 32;
+const MODERN_PAGER_RIGHT = 32;
 const MODERN_PAGER_TOP = 6;
 const MODERN_CARD_FOOT = 34;
 const MODERN_CARD_MAX_HEIGHT = 720;
@@ -260,13 +261,8 @@ export default function LevelMapScreen() {
       ) : null}
       {modern ? (
         <View style={styles.hudModern}>
-          <ArcadeSquare
-            tone="plaque"
-            accessibilityLabel="Daily shoe"
-            onPress={() => router.push('/daily-shoe')}
-          >
-            <Ionicons name="calendar-outline" size={22} color={colors.arcadeGold} />
-          </ArcadeSquare>
+          {/* Select Map is home: no button on the left, just the room to keep the title centred. */}
+          <View style={styles.hudSpacer} />
           <ArcadeMarquee
             title="Select Map"
             subtitle={`${active + 1} of ${CASINO_MAPS.length} maps`}
@@ -1204,6 +1200,9 @@ const styles = StyleSheet.create({
   },
   hudMarquee: {
     flex: 1,
+  },
+  hudSpacer: {
+    width: ARCADE_SQUARE,
   },
   pagerModern: {
     marginTop: MODERN_PAGER_TOP,
