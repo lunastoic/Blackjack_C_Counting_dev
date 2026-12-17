@@ -46,27 +46,27 @@ export interface PaintedMapLayout {
 
 /** Keyed by the casino's `artKey`. A casino without an entry keeps its card. */
 export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
-  // Luna Luxe looks steeply down on wide pads in craters; the sign over its doors leans a little.
+  // Luna Luxe looks steeply down on wide pads in craters, the casino right of centre.
   'luna-luxe': {
     pedestals: [
-      { x: 645, y: 1322, width: 231, faceY: 1408 },
-      { x: 255, y: 1101, width: 204, faceY: 1181 },
-      { x: 657, y: 923, width: 195, faceY: 995 },
-      { x: 279, y: 756, width: 183, faceY: 821 },
-      { x: 607, y: 608, width: 173, faceY: 669 },
-      { x: 269, y: 469, width: 154, faceY: 522 },
+      { x: 631, y: 1316, width: 249, faceY: 1398 },
+      { x: 232, y: 1142, width: 224, faceY: 1216 },
+      { x: 641, y: 989, width: 216, faceY: 1052 },
+      { x: 252, y: 841, width: 205, faceY: 901 },
+      { x: 591, y: 715, width: 191, faceY: 771 },
+      { x: 241, y: 588, width: 172, faceY: 637 },
     ],
-    sign: { x: 479, y: 318, width: 178, height: 22 },
-    door: { x: 568, y: 377, size: 40 },
+    sign: { x: 448, y: 446, width: 200, height: 24 },
+    door: { x: 547, y: 503, size: 40 },
     focusX: 0.55,
     accent: '#FFC24A',
-    topRatio: 0.52,
+    topRatio: 0.43,
     paths: [
-      { x: 211, y: 1137, width: 478, height: 315 },
-      { x: 211, y: 951, width: 490, height: 274 },
-      { x: 235, y: 777, width: 466, height: 262 },
-      { x: 235, y: 625, width: 416, height: 240 },
-      { x: 225, y: 478, width: 426, height: 235 },
+      { x: 188, y: 1172, width: 487, height: 270 },
+      { x: 188, y: 1008, width: 497, height: 252 },
+      { x: 208, y: 857, width: 477, height: 239 },
+      { x: 208, y: 727, width: 427, height: 218 },
+      { x: 197, y: 593, width: 438, height: 222 },
     ],
   },
   europa: {
