@@ -281,6 +281,16 @@ export const MAP_DEPTH_LOCKED_ART: Record<string, number> = {
 
 /** Painted level maps: the picture, and its baked path segments (level n → n + 1), lit and dim. */
 export const PAINTED_MAP_ART: Record<string, { background: number; paths: readonly { lit: number; dim: number }[] }> = {
+  'luna-luxe': {
+    background: require('../../assets/maps/painted/luna-luxe.jpg'),
+    paths: [
+      { lit: require('../../assets/maps/painted/luna-luxe-path-1.png'), dim: require('../../assets/maps/painted/luna-luxe-path-1-dim.png') },
+      { lit: require('../../assets/maps/painted/luna-luxe-path-2.png'), dim: require('../../assets/maps/painted/luna-luxe-path-2-dim.png') },
+      { lit: require('../../assets/maps/painted/luna-luxe-path-3.png'), dim: require('../../assets/maps/painted/luna-luxe-path-3-dim.png') },
+      { lit: require('../../assets/maps/painted/luna-luxe-path-4.png'), dim: require('../../assets/maps/painted/luna-luxe-path-4-dim.png') },
+      { lit: require('../../assets/maps/painted/luna-luxe-path-5.png'), dim: require('../../assets/maps/painted/luna-luxe-path-5-dim.png') },
+    ],
+  },
   europa: {
     background: require('../../assets/maps/painted/europa.jpg'),
     paths: [

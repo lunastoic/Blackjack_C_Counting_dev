@@ -46,6 +46,29 @@ export interface PaintedMapLayout {
 
 /** Keyed by the casino's `artKey`. A casino without an entry keeps its card. */
 export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
+  // Luna Luxe looks steeply down on wide pads in craters; the sign over its doors leans a little.
+  'luna-luxe': {
+    pedestals: [
+      { x: 645, y: 1322, width: 231, faceY: 1408 },
+      { x: 255, y: 1101, width: 204, faceY: 1181 },
+      { x: 657, y: 923, width: 195, faceY: 995 },
+      { x: 279, y: 756, width: 183, faceY: 821 },
+      { x: 607, y: 608, width: 173, faceY: 669 },
+      { x: 269, y: 469, width: 154, faceY: 522 },
+    ],
+    sign: { x: 479, y: 318, width: 178, height: 22 },
+    door: { x: 568, y: 377, size: 40 },
+    focusX: 0.55,
+    accent: '#FFC24A',
+    topRatio: 0.52,
+    paths: [
+      { x: 211, y: 1137, width: 478, height: 315 },
+      { x: 211, y: 951, width: 490, height: 274 },
+      { x: 235, y: 777, width: 466, height: 262 },
+      { x: 235, y: 625, width: 416, height: 240 },
+      { x: 225, y: 478, width: 426, height: 235 },
+    ],
+  },
   europa: {
     pedestals: [
       { x: 220, y: 1139, width: 193, faceY: 1197 },
