@@ -16,6 +16,7 @@ import {
   PAINTED_CANVAS_HEIGHT,
   PAINTED_CANVAS_WIDTH,
   PAINTED_MAPS,
+  PaintedMapLayout,
   PaintedFrame,
   paintedFrame,
   PaintedPedestal,
@@ -187,7 +188,8 @@ export function PaintedLevelPath({
         }
         const center = at((from.x + to.x) / 2, (from.faceY + to.faceY) / 2);
         const size = Math.round(REWARD_SIZE * frame.scale);
-        const side = center.x < width / 2 ? 'right' : 'left';
+        // The label runs toward the pedestal above, clear of the lower one's number.
+        const side = to.x > from.x ? 'right' : 'left';
         const room = side === 'right' ? width - center.x : center.x;
         const state = rewardState(progress, rewardsOpened, map.id, slot);
         return (
@@ -220,6 +222,7 @@ export function PaintedLevelPath({
             pedestal={pedestal}
             frame={frame}
             accent={layout.accent}
+            layout={layout}
             state={states[index]}
             current={spec.level === current}
             selected={spec.level === selected}
@@ -240,6 +243,7 @@ interface PaintedPedestalNodeProps {
   readonly state: LevelNodeState;
   /** The picture's glow colour, for the ring and the crown. */
   readonly accent: string;
+  readonly layout: PaintedMapLayout;
   /** The level to play next: its ring pulses. */
   readonly current: boolean;
   readonly selected: boolean;
@@ -253,6 +257,7 @@ function PaintedPedestalNode({
   pedestal,
   frame,
   accent,
+  layout,
   state,
   current,
   selected,
@@ -262,7 +267,7 @@ function PaintedPedestalNode({
   const reducedMotion = useReducedMotion();
   const locked = state === 'locked';
   const s = frame.scale;
-  const shape = paintedPedestalShape(pedestal);
+  const shape = paintedPedestalShape(pedestal, layout.topRatio);
   const rx = shape.rx * s;
   const ry = shape.ry * s;
   const body = (shape.footY - pedestal.y) * s;
@@ -273,10 +278,10 @@ function PaintedPedestalNode({
   const left = frame.left + pedestal.x * s - boxWidth / 2;
   const top = frame.top + pedestal.y * s - head;
   const cx = boxWidth / 2;
-  const numberSize = pedestal.width * NUMBER_RATIO * s;
-  const starsWidth = pedestal.width * STARS_RATIO * s;
+  const numberSize = pedestal.width * NUMBER_RATIO * (layout.numberScale ?? 1) * s;
+  const starsWidth = pedestal.width * STARS_RATIO * (layout.starsScale ?? 1) * s;
   const starSize = starsWidth / STAR_COUNT;
-  const faceTop = (pedestal.faceY - pedestal.y) * s + head;
+  const faceTop = (pedestal.faceY + (layout.starsDrop ?? 0) - pedestal.y) * s + head;
 
   const pulse = useSharedValue(0);
   useEffect(() => {

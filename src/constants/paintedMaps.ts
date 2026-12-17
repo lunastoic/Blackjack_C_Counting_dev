@@ -34,6 +34,12 @@ export interface PaintedMapLayout {
   readonly focusX: number;
   /** The picture's own glow colour: the current level's ring and the crown. */
   readonly accent: string;
+  /** The pedestals' top surface is an ellipse this tall for its width (how steeply the picture looks down). */
+  readonly topRatio: number;
+  /** Small, flat pedestals: grow the number and the stars by this, and hang the stars this far under the face. */
+  readonly numberScale?: number;
+  readonly starsScale?: number;
+  readonly starsDrop?: number;
   /** Where each baked path segment (level n → n + 1) sits; from scripts/level-art/painted_path.py. */
   readonly paths: readonly PaintedBox[];
 }
@@ -54,6 +60,7 @@ export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
     // The casino stands right of centre: keep its sign and flags inside the frame.
     focusX: 0.62,
     accent: '#5FE3FF',
+    topRatio: 0.34,
     paths: [
       { x: 176, y: 1081, width: 449, height: 160 },
       { x: 256, y: 923, width: 369, height: 246 },
@@ -75,6 +82,7 @@ export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
     door: { x: 687, y: 490, size: 46 },
     focusX: 0.55,
     accent: '#FFB13C',
+    topRatio: 0.34,
     paths: [
       { x: 181, y: 1086, width: 463, height: 220 },
       { x: 226, y: 966, width: 418, height: 208 },
@@ -83,15 +91,63 @@ export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
       { x: 254, y: 573, width: 442, height: 227 },
     ],
   },
+  ganymede: {
+    pedestals: [
+      { x: 220, y: 1180, width: 186, faceY: 1250 },
+      { x: 583, y: 1064, width: 175, faceY: 1127 },
+      { x: 228, y: 921, width: 165, faceY: 981 },
+      { x: 648, y: 843, width: 161, faceY: 901 },
+      { x: 323, y: 723, width: 152, faceY: 776 },
+      { x: 670, y: 635, width: 151, faceY: 685 },
+    ],
+    sign: { x: 640, y: 446, width: 146, height: 28 },
+    door: { x: 712, y: 515, size: 50 },
+    focusX: 0.55,
+    accent: '#C98BFF',
+    topRatio: 0.45,
+    paths: [
+      { x: 176, y: 1083, width: 451, height: 211 },
+      { x: 184, y: 937, width: 443, height: 234 },
+      { x: 184, y: 857, width: 508, height: 168 },
+      { x: 279, y: 732, width: 413, height: 213 },
+      { x: 279, y: 641, width: 435, height: 179 },
+    ],
+  },
+  // Titan's pedestals are flat gold plates on rock islands: small, with no front face for the stars.
+  titan: {
+    pedestals: [
+      { x: 580, y: 1268, width: 145, faceY: 1298 },
+      { x: 284, y: 1107, width: 130, faceY: 1135 },
+      { x: 622, y: 1000, width: 122, faceY: 1026 },
+      { x: 327, y: 880, width: 117, faceY: 905 },
+      { x: 685, y: 788, width: 112, faceY: 812 },
+      { x: 477, y: 683, width: 112, faceY: 706 },
+    ],
+    sign: { x: 375, y: 472, width: 204, height: 40 },
+    door: { x: 477, y: 580, size: 46 },
+    focusX: 0.5,
+    accent: '#FFD45C',
+    topRatio: 0.34,
+    numberScale: 1.3,
+    starsScale: 1.5,
+    starsDrop: 20,
+    paths: [
+      { x: 240, y: 1091, width: 384, height: 251 },
+      { x: 240, y: 982, width: 426, height: 197 },
+      { x: 283, y: 861, width: 383, height: 209 },
+      { x: 283, y: 768, width: 446, height: 181 },
+      { x: 433, y: 662, width: 296, height: 194 },
+    ],
+  },
 };
 
-/** The top surface is an ellipse this tall for its width. */
-export const PAINTED_TOP_RATIO = 0.34;
-
 /** A pedestal's silhouette: its top ellipse's radii and the centre of the ellipse at its foot. */
-export function paintedPedestalShape(pedestal: PaintedPedestal): { rx: number; ry: number; footY: number } {
+export function paintedPedestalShape(
+  pedestal: PaintedPedestal,
+  topRatio: number,
+): { rx: number; ry: number; footY: number } {
   const rx = pedestal.width / 2;
-  const ry = (pedestal.width * PAINTED_TOP_RATIO) / 2;
+  const ry = (pedestal.width * topRatio) / 2;
   return { rx, ry, footY: 2 * pedestal.faceY - pedestal.y - 2 * ry };
 }
 

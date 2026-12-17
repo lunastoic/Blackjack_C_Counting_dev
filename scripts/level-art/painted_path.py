@@ -16,34 +16,49 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'maps', 'painted')
 W, H = 950, 1650   # design canvas
-TOP = 0.34         # the top surface's height for its width
 S = 2              # baked pixels per design pixel
 PAD = 44           # room for the glow round a segment
 
 # (top-surface centre x, y, pedestal width, front-face centre y)
 MAPS = {
     'europa': {
+        'top': 0.34,   # the top surface's height for its width
         'glow': (40, 200, 255),
         'core': (225, 250, 255),
         'pedestals': [(220, 1139, 193, 1197), (581, 1064, 182, 1125), (300, 910, 175, 967),
                       (645, 836, 170, 887), (390, 700, 160, 747), (705, 631, 153, 671)],
     },
     'inferno': {
+        'top': 0.34,
         'glow': (255, 130, 20),
         'core': (255, 236, 200),
         'pedestals': [(225, 1199, 206, 1262), (600, 1070, 200, 1130), (270, 951, 195, 1010),
                       (646, 826, 188, 882), (298, 700, 188, 756), (652, 563, 185, 617)],
     },
+    'ganymede': {
+        'top': 0.45,
+        'glow': (170, 80, 255),
+        'core': (242, 228, 255),
+        'pedestals': [(220, 1180, 186, 1250), (583, 1064, 175, 1127), (228, 921, 165, 981),
+                      (648, 843, 161, 901), (323, 723, 152, 776), (670, 635, 151, 685)],
+    },
+    'titan': {
+        'top': 0.34,
+        'glow': (255, 185, 40),
+        'core': (255, 246, 212),
+        'pedestals': [(580, 1268, 145, 1298), (284, 1107, 130, 1135), (622, 1000, 122, 1026),
+                      (327, 880, 117, 905), (685, 788, 112, 812), (477, 683, 112, 706)],
+    },
 }
 
 
-def silhouettes(peds):
+def silhouettes(peds, top):
     """White where a pedestal stands: top ellipse, body, bottom ellipse (a few px proud)."""
     m = Image.new('L', (W * S, H * S), 0)
     d = ImageDraw.Draw(m)
     for x, y, w, face in peds:
-        rx, ry = w / 2 + 3, w * TOP / 2 + 3
-        bottom = 2 * face - y - w * TOP
+        rx, ry = w / 2 + 3, w * top / 2 + 3
+        bottom = 2 * face - y - w * top
         for cy in (y, bottom):
             d.ellipse([(x - rx) * S, (cy - ry) * S, (x + rx) * S, (cy + ry) * S], fill=255)
         d.rectangle([(x - rx) * S, y * S, (x + rx) * S, bottom * S], fill=255)
@@ -82,7 +97,7 @@ def layer(mask, colour, opacity):
 def main():
     for key, spec in MAPS.items():
         peds = spec['pedestals']
-        clear = ImageChops.invert(silhouettes(peds))
+        clear = ImageChops.invert(silhouettes(peds, spec['top']))
         boxes = []
         for i in range(len(peds) - 1):
             a, b = (peds[i][0], peds[i][3]), (peds[i + 1][0], peds[i + 1][3])
