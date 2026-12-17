@@ -44,9 +44,7 @@ import {
   FLASH_LEVELS_PER_MAP,
   FlashProgress,
   giftCover,
-  isFlashLevelUnlocked,
   nextFlashLevel,
-  trainingLevelsForMap,
   rewardKey,
   rewardState,
   RewardSlot,
@@ -442,7 +440,6 @@ function MapCard({
   /** The reward pop-up over this card, by slot. */
   const [reward, setReward] = useState<{ slot: RewardSlot } | null>(null);
   /** A painted map: the level tapped for the Play button; null follows the next level to play. */
-  const [pickedLevel, setPickedLevel] = useState<number | null>(null);
   const next = nextFlashLevel(progress, map.id);
   // The table opens once the ladder is cleared (or with a casino bought for chips).
   const cleared = next === null;
@@ -674,11 +671,8 @@ function MapCard({
         : tableOpen
           ? `${levelsLabel} to clear · max bet ${formatChips(map.maxBet)}`
           : `Clear ${toGo} to open the table`;
-    // A painted map: one picture fills the card's face, and a Play button starts the picked level.
+    // A painted map: one picture fills the card's face, and a tap on an open level starts it.
     const painted = hasPaintedMap(map);
-    const picked = pickedLevel !== null && isFlashLevelUnlocked(progress, map.id, pickedLevel) ? pickedLevel : null;
-    const selected = unlockAll && pickedLevel !== null ? pickedLevel : (picked ?? next ?? FLASH_LEVELS_PER_MAP);
-    const selectedTitle = trainingLevelsForMap(map.id).find((spec) => spec.level === selected)?.title ?? '';
     // The ink base shows under the face; the wrapper stays unclipped for its shadow.
     return (
       <View style={{ width, height: height + MODERN_CARD_DROP, marginRight: isLast ? 0 : CARD_GAP }}>
@@ -697,11 +691,7 @@ function MapCard({
                     onReward={onReward}
                     width={faceWidth}
                     height={faceHeight}
-                    selected={selected}
-                    onSelect={(level) => {
-                      void haptics.lightTap();
-                      setPickedLevel(level);
-                    }}
+                    onSelect={onSelectLevel}
                     interactive={stage === 'open'}
                     unlockAll={unlockAll}
                     tableOpen={tableOpen}
@@ -793,23 +783,8 @@ function MapCard({
             <ArcadeMarquee title={map.name} subtitle={status} subtitleSpacing={1} />
           </View>
 
-          {/* The scene shows through between the marquee and the button. */}
+          {/* The scene shows through under the marquee. */}
           <View style={styles.pathWrapModern} pointerEvents="none" />
-
-          {painted && stage === 'open' ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={`Play level ${selected}, ${selectedTitle}`}
-              onPress={() => onSelectLevel(selected)}
-              style={styles.paintedPlay}
-            >
-              <Text style={styles.paintedPlayTitle}>PLAY LEVEL {selected}</Text>
-              <Text style={styles.paintedPlaySub} numberOfLines={1}>
-                {selectedTitle}
-              </Text>
-            </PressableScale>
-          ) : null}
-
         </View>
 
         {reward ? (
@@ -1258,38 +1233,6 @@ const styles = StyleSheet.create({
   },
   hudMarquee: {
     flex: 1,
-  },
-  /** A painted map's Play button, inside the frame at the foot of the card. */
-  paintedPlay: {
-    position: 'absolute',
-    left: SHADOW_BOX_WALL + 8,
-    right: SHADOW_BOX_WALL + 8,
-    bottom: SHADOW_BOX_WALL + 8,
-    zIndex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#6B4A00',
-    borderBottomWidth: 5,
-    backgroundColor: '#FFC928',
-    shadowColor: '#000000',
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  paintedPlayTitle: {
-    color: '#2A1B00',
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  paintedPlaySub: {
-    color: '#5A3E00',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.4,
   },
   hudSpacer: {
     width: ARCADE_SQUARE,

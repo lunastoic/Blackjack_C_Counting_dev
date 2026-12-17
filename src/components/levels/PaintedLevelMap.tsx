@@ -92,9 +92,7 @@ interface PaintedLevelPathProps {
   readonly onReward: (slot: RewardSlot) => void;
   readonly width: number;
   readonly height: number;
-  /** The level the Play button will start. */
-  readonly selected: number;
-  /** A tap on an unlocked pedestal. */
+  /** A tap on an unlocked pedestal: it starts that level. */
   readonly onSelect: (level: number) => void;
   readonly interactive: boolean;
   readonly unlockAll?: boolean;
@@ -115,7 +113,6 @@ export function PaintedLevelPath({
   onReward,
   width,
   height,
-  selected,
   onSelect,
   interactive,
   unlockAll = false,
@@ -225,7 +222,6 @@ export function PaintedLevelPath({
             layout={layout}
             state={states[index]}
             current={spec.level === current}
-            selected={spec.level === selected}
             stars={flashStars(progress, map.id, spec.level)}
             onPress={() => onSelect(spec.level)}
           />
@@ -244,9 +240,8 @@ interface PaintedPedestalNodeProps {
   /** The picture's glow colour, for the ring and the crown. */
   readonly accent: string;
   readonly layout: PaintedMapLayout;
-  /** The level to play next: its ring pulses. */
+  /** The level to play next: its ring pulses under a "Play" tag. */
   readonly current: boolean;
-  readonly selected: boolean;
   readonly stars: number;
   readonly onPress: () => void;
 }
@@ -260,7 +255,6 @@ function PaintedPedestalNode({
   layout,
   state,
   current,
-  selected,
   stars,
   onPress,
 }: PaintedPedestalNodeProps) {
@@ -281,6 +275,7 @@ function PaintedPedestalNode({
   const numberSize = pedestal.width * NUMBER_RATIO * (layout.numberScale ?? 1) * s;
   const starsWidth = pedestal.width * STARS_RATIO * (layout.starsScale ?? 1) * s;
   const starSize = starsWidth / STAR_COUNT;
+  const tagHeight = Math.max(16, numberSize * 0.5);
   const faceTop = (pedestal.faceY + (layout.starsDrop ?? 0) - pedestal.y) * s + head;
 
   const pulse = useSharedValue(0);
@@ -331,9 +326,9 @@ function PaintedPedestalNode({
       accessibilityLabel={
         locked
           ? `Level ${level}, ${title}, locked`
-          : `Level ${level}, ${title}, ${stars} of ${STAR_COUNT} stars${selected ? ', selected' : ''}`
+          : `Play level ${level}, ${title}, ${stars} of ${STAR_COUNT} stars${current ? ', up next' : ''}`
       }
-      accessibilityState={{ disabled: locked, selected }}
+      accessibilityState={{ disabled: locked }}
       disabled={locked}
       onPress={onPress}
       style={{
@@ -374,11 +369,17 @@ function PaintedPedestalNode({
             ringStyle,
           ]}
         />
-      ) : selected && !locked ? (
-        <View pointerEvents="none" style={[ellipse(head), styles.picked, { borderWidth: Math.max(2, 4 * s) }]} />
       ) : null}
 
-      {level === FLASH_LEVELS_PER_MAP ? (
+      {current ? (
+        <View pointerEvents="none" style={[styles.tagRow, { top: head - ry - tagHeight - 3 * s, width: boxWidth }]}>
+          <View style={[styles.tag, { height: tagHeight, borderRadius: tagHeight / 2, backgroundColor: accent }]}>
+            <Text allowFontScaling={false} style={[styles.tagText, { fontSize: tagHeight * 0.6 }]}>
+              PLAY
+            </Text>
+          </View>
+        </View>
+      ) : level === FLASH_LEVELS_PER_MAP ? (
         <MaterialCommunityIcons
           name="crown"
           size={numberSize * 0.62}
@@ -405,7 +406,7 @@ function PaintedPedestalNode({
             top: head - numberSize * 0.62,
             fontSize: numberSize,
             lineHeight: numberSize * 1.2,
-            opacity: locked ? 0.4 : 1,
+            opacity: locked ? 0.3 : 1,
           },
         ]}
       >
@@ -420,27 +421,29 @@ function PaintedPedestalNode({
         />
       ) : null}
 
-      <View
-        style={[
-          styles.stars,
-          {
-            left: cx - starsWidth / 2,
-            top: faceTop - starSize / 2,
-            width: starsWidth,
-          },
-        ]}
-        pointerEvents="none"
-      >
-        {Array.from({ length: STAR_COUNT }, (_, index) => (
-          <Ionicons
-            key={index}
-            name={index < stars ? 'star' : 'star-outline'}
-            size={starSize * 0.92}
-            color={index < stars ? GOLD : '#FFFFFF'}
-            style={index < stars ? styles.starOn : styles.starOff}
-          />
-        ))}
-      </View>
+      {locked ? null : (
+        <View
+          style={[
+            styles.stars,
+            {
+              left: cx - starsWidth / 2,
+              top: faceTop - starSize / 2,
+              width: starsWidth,
+            },
+          ]}
+          pointerEvents="none"
+        >
+          {Array.from({ length: STAR_COUNT }, (_, index) => (
+            <Ionicons
+              key={index}
+              name={index < stars ? 'star' : 'star-outline'}
+              size={starSize * 0.92}
+              color={index < stars ? GOLD : '#FFFFFF'}
+              style={index < stars ? styles.starOn : styles.starOff}
+            />
+          ))}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -534,8 +537,9 @@ function PaintedDoor({ sign, center, size, scale, map, open, disabled, onPress }
 }
 
 const styles = StyleSheet.create({
+  /** A locked level: its pedestal is blacked out, so the open ones stand out. */
   shade: {
-    opacity: 0.45,
+    opacity: 0.72,
   },
   ink: {
     backgroundColor: '#000000',
@@ -543,9 +547,26 @@ const styles = StyleSheet.create({
   ring: {
     shadowOffset: { width: 0, height: 0 },
   },
-  picked: {
-    borderColor: '#FFFFFF',
-    opacity: 0.85,
+  tagRow: {
+    position: 'absolute',
+    left: 0,
+    alignItems: 'center',
+  },
+  tag: {
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    borderWidth: 1.5,
+    borderColor: '#2A1B00',
+    shadowColor: '#000000',
+    shadowOpacity: 0.6,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  tagText: {
+    color: '#2A1B00',
+    fontWeight: '900',
+    letterSpacing: 1,
+    includeFontPadding: false,
   },
   crown: {
     position: 'absolute',
