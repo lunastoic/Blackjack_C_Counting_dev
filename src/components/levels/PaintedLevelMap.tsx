@@ -37,8 +37,6 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { fonts } from '../../theme';
 import { LevelNodeState, levelNodeState, RewardNode } from './LevelPath';
 
-/** The picture's own glow colour: the current level's ring and the crown. */
-const CYAN = '#5FE3FF';
 const GOLD = '#FFC93C';
 const STAR_COUNT = 3;
 /** One breath of the current level's ring, in and out. */
@@ -47,8 +45,7 @@ const RING_MS = 1100;
 const NUMBER_RATIO = 0.36;
 /** The row of stars, as a share of its pedestal's width. */
 const STARS_RATIO = 0.55;
-/** Side of the table's lock badge and of a mystery reward, in design pixels. */
-const DOOR_LOCK = 64;
+/** Side of a mystery reward, in design pixels. */
 const REWARD_SIZE = 70;
 const REWARD_LABEL_MAX = 140;
 const MIN_TAP = 44;
@@ -174,6 +171,7 @@ export function PaintedLevelPath({
           height: layout.sign.height * frame.scale,
         }}
         center={at(layout.door.x, layout.door.y)}
+        size={layout.door.size}
         scale={frame.scale}
         map={map}
         open={tableOpen}
@@ -221,6 +219,7 @@ export function PaintedLevelPath({
             title={spec.title}
             pedestal={pedestal}
             frame={frame}
+            accent={layout.accent}
             state={states[index]}
             current={spec.level === current}
             selected={spec.level === selected}
@@ -239,6 +238,8 @@ interface PaintedPedestalNodeProps {
   readonly pedestal: PaintedPedestal;
   readonly frame: PaintedFrame;
   readonly state: LevelNodeState;
+  /** The picture's glow colour, for the ring and the crown. */
+  readonly accent: string;
   /** The level to play next: its ring pulses. */
   readonly current: boolean;
   readonly selected: boolean;
@@ -251,6 +252,7 @@ function PaintedPedestalNode({
   title,
   pedestal,
   frame,
+  accent,
   state,
   current,
   selected,
@@ -360,7 +362,12 @@ function PaintedPedestalNode({
       {current ? (
         <Animated.View
           pointerEvents="none"
-          style={[ellipse(head), styles.ring, { borderWidth: Math.max(2, 5 * s), shadowRadius: 14 * s }, ringStyle]}
+          style={[
+            ellipse(head),
+            styles.ring,
+            { borderWidth: Math.max(2, 5 * s), shadowRadius: 14 * s, borderColor: accent, shadowColor: accent },
+            ringStyle,
+          ]}
         />
       ) : selected && !locked ? (
         <View pointerEvents="none" style={[ellipse(head), styles.picked, { borderWidth: Math.max(2, 4 * s) }]} />
@@ -370,13 +377,14 @@ function PaintedPedestalNode({
         <MaterialCommunityIcons
           name="crown"
           size={numberSize * 0.62}
-          color={CYAN}
+          color={accent}
           style={[
             styles.crown,
             {
               left: cx - numberSize * 0.31,
               top: head - ry - numberSize * 0.62,
               opacity: locked ? 0.6 : 1,
+              textShadowColor: accent,
             },
           ]}
         />
@@ -437,6 +445,8 @@ interface PaintedDoorProps {
   readonly sign: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   /** The middle of the doors, in screen points. */
   readonly center: { readonly x: number; readonly y: number };
+  /** Side of the lock on the doors, in design pixels. */
+  readonly size: number;
   readonly scale: number;
   readonly map: CasinoMap;
   readonly open: boolean;
@@ -449,7 +459,7 @@ interface PaintedDoorProps {
  * "Blackjack Table" (lit once open), with a lock on the doors while the
  * table is closed and a breathing ring once it is open.
  */
-function PaintedDoor({ sign, center, scale, map, open, disabled, onPress }: PaintedDoorProps) {
+function PaintedDoor({ sign, center, size, scale, map, open, disabled, onPress }: PaintedDoorProps) {
   const reducedMotion = useReducedMotion();
   const breath = useSharedValue(0);
   useEffect(() => {
@@ -481,7 +491,7 @@ function PaintedDoor({ sign, center, scale, map, open, disabled, onPress }: Pain
     transform: [{ scale: 0.9 + breath.value * 0.16 }],
   }));
 
-  const lock = DOOR_LOCK * scale;
+  const lock = size * scale;
   // One tap target: the sign and the doors under it.
   const width = Math.max(sign.width, MIN_TAP);
   const height = Math.max(center.y + lock / 2 - sign.y, MIN_TAP);
@@ -526,8 +536,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   ring: {
-    borderColor: CYAN,
-    shadowColor: CYAN,
     shadowOffset: { width: 0, height: 0 },
   },
   picked: {
@@ -536,7 +544,6 @@ const styles = StyleSheet.create({
   },
   crown: {
     position: 'absolute',
-    textShadowColor: CYAN,
     textShadowRadius: 8,
     textShadowOffset: { width: 0, height: 0 },
   },

@@ -28,10 +28,12 @@ export interface PaintedMapLayout {
   readonly pedestals: readonly PaintedPedestal[];
   /** The blank sign over the casino's doors: it reads "Blackjack Table". */
   readonly sign: PaintedBox;
-  /** The casino doorway under the sign: the closed table's lock sits here. */
-  readonly door: { readonly x: number; readonly y: number };
+  /** The casino doorway under the sign: the closed table's lock sits here, `size` across. */
+  readonly door: { readonly x: number; readonly y: number; readonly size: number };
   /** Where the picture is wider than its frame, the share of the overflow cropped off the left (0.5 centres it). */
   readonly focusX: number;
+  /** The picture's own glow colour: the current level's ring and the crown. */
+  readonly accent: string;
   /** Where each baked path segment (level n → n + 1) sits; from scripts/level-art/painted_path.py. */
   readonly paths: readonly PaintedBox[];
 }
@@ -48,15 +50,37 @@ export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
       { x: 705, y: 631, width: 153, faceY: 671 },
     ],
     sign: { x: 548, y: 454, width: 302, height: 48 },
-    door: { x: 697, y: 526 },
+    door: { x: 697, y: 526, size: 64 },
     // The casino stands right of centre: keep its sign and flags inside the frame.
     focusX: 0.62,
+    accent: '#5FE3FF',
     paths: [
       { x: 176, y: 1081, width: 449, height: 160 },
       { x: 256, y: 923, width: 369, height: 246 },
       { x: 256, y: 843, width: 433, height: 168 },
       { x: 346, y: 703, width: 343, height: 228 },
       { x: 346, y: 627, width: 403, height: 164 },
+    ],
+  },
+  inferno: {
+    pedestals: [
+      { x: 225, y: 1199, width: 206, faceY: 1262 },
+      { x: 600, y: 1070, width: 200, faceY: 1130 },
+      { x: 270, y: 951, width: 195, faceY: 1010 },
+      { x: 646, y: 826, width: 188, faceY: 882 },
+      { x: 298, y: 700, width: 188, faceY: 756 },
+      { x: 652, y: 563, width: 185, faceY: 617 },
+    ],
+    sign: { x: 534, y: 404, width: 304, height: 46 },
+    door: { x: 687, y: 490, size: 46 },
+    focusX: 0.55,
+    accent: '#FFB13C',
+    paths: [
+      { x: 181, y: 1086, width: 463, height: 220 },
+      { x: 226, y: 966, width: 418, height: 208 },
+      { x: 226, y: 838, width: 464, height: 216 },
+      { x: 254, y: 712, width: 436, height: 214 },
+      { x: 254, y: 573, width: 442, height: 227 },
     ],
   },
 };

@@ -291,6 +291,16 @@ export const PAINTED_MAP_ART: Record<string, { background: number; paths: readon
       { lit: require('../../assets/maps/painted/europa-path-5.png'), dim: require('../../assets/maps/painted/europa-path-5-dim.png') },
     ],
   },
+  inferno: {
+    background: require('../../assets/maps/painted/inferno.jpg'),
+    paths: [
+      { lit: require('../../assets/maps/painted/inferno-path-1.png'), dim: require('../../assets/maps/painted/inferno-path-1-dim.png') },
+      { lit: require('../../assets/maps/painted/inferno-path-2.png'), dim: require('../../assets/maps/painted/inferno-path-2-dim.png') },
+      { lit: require('../../assets/maps/painted/inferno-path-3.png'), dim: require('../../assets/maps/painted/inferno-path-3-dim.png') },
+      { lit: require('../../assets/maps/painted/inferno-path-4.png'), dim: require('../../assets/maps/painted/inferno-path-4-dim.png') },
+      { lit: require('../../assets/maps/painted/inferno-path-5.png'), dim: require('../../assets/maps/painted/inferno-path-5-dim.png') },
+    ],
+  },
 };
 
 export const appAssets = {
