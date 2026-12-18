@@ -183,8 +183,9 @@ export function PaintedLevelPath({
         if (!from || !to) {
           return null;
         }
-        const center = at((from.x + to.x) / 2, (from.faceY + to.faceY) / 2);
-        const size = Math.round(REWARD_SIZE * frame.scale);
+        const spot = layout.rewards?.[slot - 1];
+        const center = spot ? at(spot.x, spot.y) : at((from.x + to.x) / 2, (from.faceY + to.faceY) / 2);
+        const size = Math.round((layout.rewardSize ?? REWARD_SIZE) * frame.scale);
         // The label runs toward the pedestal above, clear of the lower one's number.
         const side = to.x > from.x ? 'right' : 'left';
         const room = side === 'right' ? width - center.x : center.x;
@@ -369,6 +370,17 @@ function PaintedPedestalNode({
             ringStyle,
           ]}
         />
+      ) : layout.openRing && !locked ? (
+        // An unlit pad that is open: a steady rim in the picture's glow.
+        <View
+          pointerEvents="none"
+          style={[
+            ellipse(head),
+            styles.ring,
+            styles.openRing,
+            { borderWidth: Math.max(1.5, 3 * s), shadowRadius: 8 * s, borderColor: accent, shadowColor: accent },
+          ]}
+        />
       ) : null}
 
       {current ? (
@@ -403,7 +415,7 @@ function PaintedPedestalNode({
           {
             left: 0,
             width: boxWidth,
-            top: head - numberSize * 0.62,
+            top: head - numberSize * 0.62 - (layout.numberLift ?? 0) * s,
             fontSize: numberSize,
             lineHeight: numberSize * 1.2,
             opacity: locked ? 0.3 : 1,
@@ -546,6 +558,10 @@ const styles = StyleSheet.create({
   },
   ring: {
     shadowOffset: { width: 0, height: 0 },
+  },
+  openRing: {
+    opacity: 0.8,
+    shadowOpacity: 0.7,
   },
   tagRow: {
     position: 'absolute',

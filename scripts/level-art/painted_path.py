@@ -22,11 +22,11 @@ PAD = 44           # room for the glow round a segment
 # (top-surface centre x, y, pedestal width, front-face centre y)
 MAPS = {
     'luna-luxe': {
-        'top': 0.34,
+        'top': 0.5,
         'glow': (255, 170, 40),
         'core': (255, 244, 214),
-        'pedestals': [(607, 1340, 272, 1423), (208, 1152, 236, 1224), (368, 945, 228, 1011),
-                      (776, 896, 196, 955), (613, 740, 192, 791), (226, 658, 182, 706)],
+        'pedestals': [(511, 1430, 206, 1489), (260, 1292, 198, 1351), (642, 1166, 192, 1223),
+                      (452, 1064, 189, 1119), (334, 944, 180, 995), (566, 864, 169, 910)],
     },
     'europa': {
         'top': 0.34,   # the top surface's height for its width

@@ -40,33 +40,51 @@ export interface PaintedMapLayout {
   readonly numberScale?: number;
   readonly starsScale?: number;
   readonly starsDrop?: number;
+  /** Raise the number this far (design pixels), to leave room on the top surface for the stars. */
+  readonly numberLift?: number;
+  /** Where the two mystery rewards sit, when the midpoint between their pedestals is too tight; `rewardSize` is their side. */
+  readonly rewards?: readonly { readonly x: number; readonly y: number }[];
+  readonly rewardSize?: number;
+  /** The picture's pedestals are unlit: ring every open one in the accent, so it stands out from the locked ones. */
+  readonly openRing?: boolean;
   /** Where each baked path segment (level n → n + 1) sits; from scripts/level-art/painted_path.py. */
   readonly paths: readonly PaintedBox[];
 }
 
 /** Keyed by the casino's `artKey`. A casino without an entry keeps its card. */
 export const PAINTED_MAPS: Readonly<Record<string, PaintedMapLayout>> = {
-  // Luna Luxe faces the casino square on across wide pads in craters.
+  // Luna Luxe is a back alley: flat black discs on the asphalt, unlit, with only a rim for a face,
+  // so the stars lie on the top surface under a smaller number.
   'luna-luxe': {
     pedestals: [
-      { x: 607, y: 1340, width: 272, faceY: 1423 },
-      { x: 208, y: 1152, width: 236, faceY: 1224 },
-      { x: 368, y: 945, width: 228, faceY: 1011 },
-      { x: 776, y: 896, width: 196, faceY: 955 },
-      { x: 613, y: 740, width: 192, faceY: 791 },
-      { x: 226, y: 658, width: 182, faceY: 706 },
+      { x: 511, y: 1430, width: 206, faceY: 1489 },
+      { x: 260, y: 1292, width: 198, faceY: 1351 },
+      { x: 642, y: 1166, width: 192, faceY: 1223 },
+      { x: 452, y: 1064, width: 189, faceY: 1119 },
+      { x: 334, y: 944, width: 180, faceY: 995 },
+      { x: 566, y: 864, width: 169, faceY: 910 },
     ],
-    sign: { x: 352, y: 412, width: 268, height: 30 },
-    door: { x: 481, y: 510, size: 56 },
+    sign: { x: 330, y: 462, width: 380, height: 52 },
+    door: { x: 520, y: 655, size: 64 },
     focusX: 0.5,
     accent: '#FFC24A',
-    topRatio: 0.34,
+    topRatio: 0.5,
+    numberScale: 0.8,
+    numberLift: 16,
+    starsScale: 0.9,
+    starsDrop: -31,
+    openRing: true,
+    rewards: [
+      { x: 380, y: 1400 },
+      { x: 500, y: 1165 },
+    ],
+    rewardSize: 56,
     paths: [
-      { x: 164, y: 1180, width: 487, height: 287 },
-      { x: 164, y: 967, width: 248, height: 301 },
-      { x: 324, y: 911, width: 496, height: 144 },
-      { x: 569, y: 747, width: 251, height: 252 },
-      { x: 182, y: 662, width: 475, height: 173 },
+      { x: 216, y: 1307, width: 339, height: 226 },
+      { x: 216, y: 1179, width: 470, height: 216 },
+      { x: 408, y: 1075, width: 278, height: 192 },
+      { x: 290, y: 951, width: 206, height: 212 },
+      { x: 290, y: 866, width: 320, height: 173 },
     ],
   },
   europa: {
